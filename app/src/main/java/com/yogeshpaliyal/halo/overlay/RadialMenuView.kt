@@ -34,7 +34,8 @@ import kotlin.math.sin
  * - Hold mode (default): the window is non-touchable; the bubble owns the gesture and
  *   forwards finger positions through [updateFinger].
  * - Tap mode: set [onPick] and make the window touchable. The next touch is handled
- *   here; lifting on an app picks it, lifting anywhere else dismisses (picks null).
+ *   here; lifting on an app picks it, lifting anywhere else dismisses (picks null). A tap
+ *   that lands past the dial's outer edge only dismisses: it never grabs a slider.
  *
  * Folders sit on the inner ring like any favourite. Resting on one for a moment (or tapping
  * it in tap mode) swaps the outer ring for the folder's apps, fanned out next to it. Moving
@@ -186,6 +187,9 @@ class RadialMenuView(
 
     /** Non-null in tap mode. Called once with the chosen app, or null to dismiss. */
     var onPick: ((AppEntry?) -> Unit)? = null
+
+    /** Tap mode: this touch went down outside the dial, so lifting it just dismisses. */
+    private var touchOutside = false
 
     private var progress = 0f
     private val screenLoc = IntArray(2)
@@ -643,6 +647,18 @@ class RadialMenuView(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val pick = onPick ?: return false
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            touchOutside = isOutsideDial(event.rawX, event.rawY)
+        }
+        // A touch that started outside the dial leaves the sliders alone and closes it on lift.
+        if (touchOutside) {
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                touchOutside = false
+                onPick = null
+                pick(null)
+            }
+            return true
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
                 if (updateFinger(event.rawX, event.rawY) && Prefs.haptics(context)) {
@@ -682,6 +698,22 @@ class RadialMenuView(
             }
         }
         return true
+    }
+
+    /**
+     * Whether a fresh tap lands past everything the dial draws: the rings, the sliders and the
+     * snooze button (with the snooze fan open, the fan handles the tap as before). Without this,
+     * a tap anywhere beyond the sliders on the dial's side would grab one and change the value.
+     */
+    private fun isOutsideDial(rawX: Float, rawY: Float): Boolean {
+        if (!laidOut || snoozeOpen) return false
+        getLocationOnScreen(screenLoc)
+        val lx = rawX - screenLoc[0]
+        val ly = rawY - screenLoc[1]
+        if (hypot(lx - snoozeX(), ly - snoozeY()) < snoozeButtonR + px(10f)) return false
+        val rings = extent + iconSize
+        val outer = if (sliders.isEmpty()) rings else maxOf(rings, sliderRadius + sliderTrack)
+        return hypot(lx - centerX(), ly - centerY()) > outer + dp(OUTSIDE_SLACK_DP)
     }
 
     // --- geometry -------------------------------------------------------------------------
@@ -1126,6 +1158,8 @@ class RadialMenuView(
         private const val SLIDER_SLACK = 0.08f
         /** How far back in towards the apps a held slider lets go. */
         private const val SLIDER_RELEASE_DP = 28f
+        /** Tap mode: how far past the dial's outer edge a tap still counts as on the dial. */
+        private const val OUTSIDE_SLACK_DP = 16f
         /** Snooze button: radius, and its centre's height above the navigation bar. */
         private const val SNOOZE_BUTTON_DP = 26f
         private const val SNOOZE_BOTTOM_DP = 64f
