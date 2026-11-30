@@ -67,12 +67,11 @@ class AppRepository(context: Context) {
     fun keyFor(pkg: String, user: UserHandle): String =
         if (user == me) pkg else "$pkg@${userManager.getSerialNumberForUser(user)}"
 
-    /** Every app in the app drawer of every visible profile, personal first, sorted by name. */
+    /** Every app in the app drawer of every visible profile, Halo included, sorted by name. */
     fun launchableApps(): List<AppEntry> =
         launcherApps.profiles.flatMap { user ->
             runCatching { launcherApps.getActivityList(null, user) }.getOrDefault(emptyList())
                 .distinctBy { it.componentName.packageName }
-                .filter { !(user == me && it.componentName.packageName == context.packageName) }
                 .map { toEntry(it, user) }
         }.sortedWith(compareBy({ it.label.lowercase() }, { it.isWork }))
 
