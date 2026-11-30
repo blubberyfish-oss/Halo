@@ -7,8 +7,6 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
-import android.widget.Toast
-import com.yogeshpaliyal.halo.R
 
 /**
  * Turns the screen off, the same way the power button does (so fingerprint and face unlock
@@ -53,19 +51,15 @@ class ScreenOffService : AccessibilityService() {
         }
 
         /**
-         * Locks the screen, or, when the service isn't turned on yet, explains why and opens
-         * Accessibility settings so the user can turn it on.
+         * Locks the screen, or, when the service isn't turned on yet, shows the disclosure
+         * ([ScreenOffConsentActivity]) that explains what the service does and, only if the user
+         * agrees, opens Accessibility settings so they can turn it on.
          */
         fun turnOff(context: Context): Boolean {
             if (!isSupported) return false
             val service = instance
             if (service != null && service.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)) return true
-            Toast.makeText(context, R.string.screen_off_enable, Toast.LENGTH_LONG).show()
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
+            ScreenOffConsentActivity.open(context)
             return false
         }
     }

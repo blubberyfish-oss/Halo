@@ -62,6 +62,15 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Disclosure shown before Halo sends the user to Accessibility settings for Screen off. -->
+        <activity
+            android:name=".overlay.ScreenOffConsentActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Both broadcasts are protected (only the system can send them), so exporting is safe. -->
         <receiver
             android:name=".overlay.BootReceiver"
