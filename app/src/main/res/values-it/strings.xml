@@ -31,6 +31,7 @@
     <string name="notification_wake">Mostra ora</string>
     <string name="action_flashlight">Torcia</string>
     <string name="action_volume">Volume</string>
+    <string name="action_screen_off">Schermo spento</string>
     <string name="action_play_pause">Riproduci / pausa</string>
     <string name="tap_previous">App precedente</string>
     <string name="tap_previous_desc">Torna all’ultima app usata</string>
@@ -38,6 +39,8 @@
     <string name="tap_second_desc">Torna all’app usata prima dell’ultima</string>
     <string name="tap_menu">Apri menu</string>
     <string name="tap_menu_desc">Mostra il menu, poi tocca un’app</string>
+    <string name="tap_screen_off">Spegni lo schermo</string>
+    <string name="tap_screen_off_desc">Blocca il telefono, come il tasto di accensione</string>
     <string name="tap_nothing">Non fare nulla</string>
     <string name="tap_nothing_desc">Ignora i tocchi</string>
     <string name="delay_short">Breve</string>

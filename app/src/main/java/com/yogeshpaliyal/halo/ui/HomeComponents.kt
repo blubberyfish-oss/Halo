@@ -611,6 +611,7 @@ private fun tapIcon(action: TapAction) = when (action) {
     TapAction.SECOND_APP -> SettingIcons.BeforeLast
     TapAction.OPEN_APP -> SettingIcons.Apps
     TapAction.OPEN_MENU -> SettingIcons.Menu
+    TapAction.SCREEN_OFF -> SettingIcons.Power
     TapAction.NOTHING -> SettingIcons.NoAction
 }
 
@@ -679,7 +680,7 @@ fun GesturesCard(
                 icon = SettingIcons.Tap,
                 title = stringResource(R.string.gesture_tap_title),
                 value = tapAction,
-                options = TapAction.entries,
+                options = TapAction.available,
                 label = { res.getString(it.labelRes) },
                 detail = { tapDetail(res, it, tapApp) },
                 optionIcon = ::tapIcon,
@@ -690,7 +691,7 @@ fun GesturesCard(
                 icon = SettingIcons.DoubleTap,
                 title = stringResource(R.string.gesture_double_title),
                 value = doubleTapAction,
-                options = TapAction.entries,
+                options = TapAction.available,
                 label = { res.getString(it.labelRes) },
                 detail = { tapDetail(res, it, doubleTapApp) },
                 optionIcon = ::tapIcon,

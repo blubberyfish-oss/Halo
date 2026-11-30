@@ -2,6 +2,7 @@ package com.yogeshpaliyal.halo.data
 
 import androidx.annotation.StringRes
 import com.yogeshpaliyal.halo.R
+import com.yogeshpaliyal.halo.overlay.ScreenOffService
 
 /** What a tap or double tap on the bubble does. */
 enum class TapAction(@StringRes val labelRes: Int, @StringRes val descriptionRes: Int) {
@@ -10,7 +11,16 @@ enum class TapAction(@StringRes val labelRes: Int, @StringRes val descriptionRes
     /** Opens one app (or quick action) the user picked for that gesture. */
     OPEN_APP(R.string.tap_open_app, R.string.tap_open_app_desc),
     OPEN_MENU(R.string.tap_menu, R.string.tap_menu_desc),
+    /** Locks the phone, like the power button. Needs Android 9+ and Halo's accessibility service. */
+    SCREEN_OFF(R.string.tap_screen_off, R.string.tap_screen_off_desc),
     NOTHING(R.string.tap_nothing, R.string.tap_nothing_desc),
+    ;
+
+    companion object {
+        /** The choices this phone supports; screen off needs Android 9. */
+        val available: List<TapAction>
+            get() = entries.filter { it != SCREEN_OFF || ScreenOffService.isSupported }
+    }
 }
 
 /** How long you hold the bubble before the menu opens. */

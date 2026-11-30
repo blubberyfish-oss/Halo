@@ -31,6 +31,7 @@
     <string name="notification_wake">今すぐ表示</string>
     <string name="action_flashlight">ライト</string>
     <string name="action_volume">音量</string>
+    <string name="action_screen_off">画面オフ</string>
     <string name="action_play_pause">再生 / 一時停止</string>
     <string name="tap_previous">前のアプリ</string>
     <string name="tap_previous_desc">最後に使ったアプリに戻る</string>
@@ -38,6 +39,8 @@
     <string name="tap_second_desc">最後に使ったアプリの 1 つ前に戻る</string>
     <string name="tap_menu">メニューを開く</string>
     <string name="tap_menu_desc">メニューを表示し、アプリをタップ</string>
+    <string name="tap_screen_off">画面をオフにする</string>
+    <string name="tap_screen_off_desc">電源ボタンのようにスマホをロック</string>
     <string name="tap_nothing">何もしない</string>
     <string name="tap_nothing_desc">タップを無視</string>
     <string name="delay_short">短い</string>

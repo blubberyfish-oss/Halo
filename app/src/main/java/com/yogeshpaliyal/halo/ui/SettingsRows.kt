@@ -94,6 +94,7 @@ object SettingIcons {
     val Previous by lazy { icon("previous", "M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11") }
     val BeforeLast by lazy { icon("before_last", "M11 17l-5-5 5-5M18 17l-5-5 5-5") }
     val Menu by lazy { icon("menu", circle(12f, 12f, 8.5f) + circle(12f, 12f, 2.5f)) }
+    val Power by lazy { icon("power", "M12 3v8M7.1 6.3a8 8 0 1 0 9.8 0") }
     val NoAction by lazy { icon("no_action", circle(12f, 12f, 9f) + "M5.6 5.6l12.8 12.8") }
     val Bolt by lazy { icon("bolt", "M13 2L4.5 13.5H11L10 22l8.5-11.5H12z") }
     val Hourglass by lazy { icon("hourglass", "M7 3h10M7 21h10M8 3v3.5l4 5.5-4 5.5V21M16 3v3.5L12 12l4 5.5V21") }

@@ -31,6 +31,7 @@
     <string name="notification_wake">Jetzt zeigen</string>
     <string name="action_flashlight">Taschenlampe</string>
     <string name="action_volume">Lautstärke</string>
+    <string name="action_screen_off">Bildschirm aus</string>
     <string name="action_play_pause">Wiedergabe / Pause</string>
     <string name="tap_previous">Vorherige App</string>
     <string name="tap_previous_desc">Zurück zur zuletzt verwendeten App</string>
@@ -38,6 +39,8 @@
     <string name="tap_second_desc">Zur App davor springen</string>
     <string name="tap_menu">Menü öffnen</string>
     <string name="tap_menu_desc">Menü zeigen, dann eine App antippen</string>
+    <string name="tap_screen_off">Bildschirm ausschalten</string>
+    <string name="tap_screen_off_desc">Sperrt das Handy wie die Ein/Aus-Taste</string>
     <string name="tap_nothing">Nichts tun</string>
     <string name="tap_nothing_desc">Tippen ignorieren</string>
     <string name="delay_short">Kurz</string>

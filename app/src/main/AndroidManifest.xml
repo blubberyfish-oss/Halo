@@ -99,6 +99,20 @@
                 android:value="Floating app switcher bubble drawn over other apps" />
         </service>
 
+        <!-- Optional "Screen off" action: only performs the system "lock screen" action and reads no screen content. -->
+        <service
+            android:name=".overlay.ScreenOffService"
+            android:exported="true"
+            android:label="@string/screen_off_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/screen_off_service" />
+        </service>
+
         <!-- Quick Settings tile: turns the bubble on and off. -->
         <service
             android:name=".overlay.HaloTileService"

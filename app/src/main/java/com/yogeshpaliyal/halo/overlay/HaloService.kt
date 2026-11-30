@@ -690,6 +690,7 @@ class HaloService : Service(), BubbleView.Listener {
             // The one before that: tap and double tap cover your two latest apps.
             TapAction.SECOND_APP -> repo.recents(2).getOrNull(1)?.let { launch(it, kind) }
             TapAction.OPEN_MENU -> showMenu(tapMode = true)
+            TapAction.SCREEN_OFF -> ScreenOffService.turnOff(this)
             // The app picked for this gesture; works for quick actions and work apps too.
             TapAction.OPEN_APP -> appKey?.let(repo::entryFor)?.let { launch(it, kind) }
             TapAction.NOTHING -> Unit

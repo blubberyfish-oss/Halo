@@ -31,6 +31,7 @@
     <string name="notification_wake">Показать</string>
     <string name="action_flashlight">Фонарик</string>
     <string name="action_volume">Громкость</string>
+    <string name="action_screen_off">Выключить экран</string>
     <string name="action_play_pause">Пуск / пауза</string>
     <string name="tap_previous">Предыдущее приложение</string>
     <string name="tap_previous_desc">Вернуться к последнему приложению</string>
@@ -38,6 +39,8 @@
     <string name="tap_second_desc">Вернуться к приложению перед последним</string>
     <string name="tap_menu">Открыть меню</string>
     <string name="tap_menu_desc">Показать меню, затем нажать на приложение</string>
+    <string name="tap_screen_off">Выключить экран</string>
+    <string name="tap_screen_off_desc">Блокирует телефон, как кнопка питания</string>
     <string name="tap_nothing">Ничего не делать</string>
     <string name="tap_nothing_desc">Игнорировать нажатия</string>
     <string name="delay_short">Коротко</string>

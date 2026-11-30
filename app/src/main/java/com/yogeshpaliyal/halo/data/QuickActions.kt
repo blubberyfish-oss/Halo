@@ -12,16 +12,18 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.widget.Toast
 import com.yogeshpaliyal.halo.R
+import com.yogeshpaliyal.halo.overlay.ScreenOffService
 
 /**
- * Non-app items that can sit in the favourites ring. None of them needs a permission:
- * the torch API doesn't require camera access, the volume panel and media keys are plain
- * AudioManager calls.
+ * Non-app items that can sit in the favourites ring. The torch API doesn't require camera
+ * access, and the volume panel and media keys are plain AudioManager calls. Screen off needs
+ * Halo's accessibility service turned on, and asks for it the first time it's used.
  */
 enum class QuickAction(val key: String, @StringRes val labelRes: Int) {
     FLASHLIGHT("action:flashlight", R.string.action_flashlight),
     VOLUME("action:volume", R.string.action_volume),
     PLAY_PAUSE("action:play_pause", R.string.action_play_pause),
+    SCREEN_OFF("action:screen_off", R.string.action_screen_off),
     ;
 
     companion object {
@@ -43,10 +45,14 @@ object QuickActions {
         QuickAction.FLASHLIGHT -> if (torchOn) R.drawable.ic_action_flashlight_on else R.drawable.ic_action_flashlight
         QuickAction.VOLUME -> R.drawable.ic_action_volume
         QuickAction.PLAY_PAUSE -> R.drawable.ic_action_play_pause
+        QuickAction.SCREEN_OFF -> R.drawable.ic_action_screen_off
     }
 
-    fun isAvailable(context: Context, action: QuickAction): Boolean =
-        action != QuickAction.FLASHLIGHT || torchCamera(context) != null
+    fun isAvailable(context: Context, action: QuickAction): Boolean = when (action) {
+        QuickAction.FLASHLIGHT -> torchCamera(context) != null
+        QuickAction.SCREEN_OFF -> ScreenOffService.isSupported
+        else -> true
+    }
 
     fun perform(context: Context, action: QuickAction): Boolean = when (action) {
         QuickAction.FLASHLIGHT -> toggleTorch(context)
@@ -62,6 +68,7 @@ object QuickActions {
             am.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0))
             true
         }
+        QuickAction.SCREEN_OFF -> ScreenOffService.turnOff(context)
     }
 
     private fun audio(context: Context) = context.getSystemService(AudioManager::class.java)

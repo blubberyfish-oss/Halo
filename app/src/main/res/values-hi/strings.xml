@@ -31,6 +31,7 @@
     <string name="notification_wake">अभी दिखाएं</string>
     <string name="action_flashlight">फ़्लैशलाइट</string>
     <string name="action_volume">आवाज़</string>
+    <string name="action_screen_off">स्क्रीन बंद</string>
     <string name="action_play_pause">चलाएं / रोकें</string>
     <string name="tap_previous">पिछला ऐप</string>
     <string name="tap_previous_desc">पिछली बार इस्तेमाल किए ऐप पर वापस जाएं</string>
@@ -38,6 +39,8 @@
     <string name="tap_second_desc">पिछले ऐप से पहले इस्तेमाल किए ऐप पर जाएं</string>
     <string name="tap_menu">मेन्यू खोलें</string>
     <string name="tap_menu_desc">मेन्यू दिखाएं, फिर किसी ऐप पर टैप करें</string>
+    <string name="tap_screen_off">स्क्रीन बंद करें</string>
+    <string name="tap_screen_off_desc">पावर बटन की तरह फ़ोन लॉक करें</string>
     <string name="tap_nothing">कुछ न करें</string>
     <string name="tap_nothing_desc">टैप को अनदेखा करें</string>
     <string name="delay_short">छोटा</string>
