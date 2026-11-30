@@ -67,6 +67,15 @@ class BubbleView(context: Context, private val listener: Listener) : View(contex
     private var prevX = 0f
     private var prevY = 0f
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    /**
+     * Where the hold timer last (re)started. A finger that creeps further than [stillRadius]
+     * from here before the dial opens is starting a slow drag, not holding still, so the
+     * timer starts over instead of opening the dial under it.
+     */
+    private var holdX = 0f
+    private var holdY = 0f
+    private var holdDelay = 0L
+    private val stillRadius = touchSlop * STILL_FRACTION
 
     private val renderer = BubbleRenderer().apply {
         BubblePalette.refresh(context)
@@ -200,9 +209,8 @@ class BubbleView(context: Context, private val listener: Listener) : View(contex
                 alpha = 1f
                 squish()
                 // Read on every touch so changes in the app apply immediately.
-                val delay = Prefs.holdDelay(context).millis
-                startHoldRing(delay)
-                postDelayed(longPress, delay)
+                holdDelay = Prefs.holdDelay(context).millis
+                restartHold(event.rawX, event.rawY)
             }
 
             MotionEvent.ACTION_MOVE -> when (state) {
@@ -213,6 +221,10 @@ class BubbleView(context: Context, private val listener: Listener) : View(contex
                     setMood(BubbleRenderer.Mood.NORMAL)
                     motion?.cancel()
                     listener.onDragMove(event.rawX, event.rawY)
+                } else if (hypot(event.rawX - holdX, event.rawY - holdY) > stillRadius) {
+                    // Still inside the slop but moving: a drag that starts slowly. Wait for
+                    // the finger to settle before opening the dial (issue #38).
+                    restartHold(event.rawX, event.rawY)
                 }
                 State.DRAGGING -> {
                     // Eyes follow the way you're dragging and the body leans into it.
@@ -471,6 +483,16 @@ class BubbleView(context: Context, private val listener: Listener) : View(contex
         })
     }
 
+    /** (Re)starts the wait before the dial opens, from the finger's current spot. */
+    private fun restartHold(x: Float, y: Float) {
+        holdX = x
+        holdY = y
+        removeCallbacks(longPress)
+        stopHoldRing()
+        startHoldRing(holdDelay)
+        postDelayed(longPress, holdDelay)
+    }
+
     private fun startHoldRing(delay: Long) {
         holdAnim?.cancel()
         ringBurst = -1f
@@ -708,6 +730,8 @@ class BubbleView(context: Context, private val listener: Listener) : View(contex
         private const val DOUBLE_TAP_MS = 250L
         private const val LOW_BATTERY_PERCENT = 15
         private const val AWAKE_AFTER_TOUCH_MS = 8000L
+        /** Share of the touch slop a held finger may drift before the hold timer restarts. */
+        private const val STILL_FRACTION = 0.4f
 
         /**
          * The character fills this share of the window; the rest is room for hops, pops
