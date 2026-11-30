@@ -135,6 +135,10 @@
     <string name="opacity_body">Qué tan transparente es la burbuja en reposo. Se vuelve sólida mientras la mantienes.</string>
     <string name="tuck_bubble">Ocultar en el borde</string>
     <string name="tuck_bubble_body">La burbuja queda medio oculta en el borde y sale al tocarla.</string>
+    <string name="dual_bubble">Burbujas en ambos bordes</string>
+    <string name="dual_bubble_body">Una segunda burbuja en el otro lado, útil en tabletas. Cada una guarda su propia altura; arrastra una al otro lado para intercambiarlas.</string>
+    <string name="dual_bubble_wide_only">Solo en pantallas grandes</string>
+    <string name="dual_bubble_wide_only_body">Muestra la segunda burbuja solo en tabletas y plegables abiertos.</string>
     <string name="hide_fullscreen">Ocultar en apps a pantalla completa</string>
     <string name="hide_fullscreen_body">Juegos, videos y apps de streaming. Vuelve cuando vuelve la barra de estado.</string>
     <string name="hide_in_apps">Ocultar en estas apps</string>

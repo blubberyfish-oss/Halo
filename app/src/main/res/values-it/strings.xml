@@ -137,6 +137,10 @@
     <string name="opacity_body">Quanto è trasparente la bolla a riposo. Diventa piena mentre la tieni premuta.</string>
     <string name="tuck_bubble">Nascondi nel bordo</string>
     <string name="tuck_bubble_body">La bolla resta per metà nascosta nel bordo e scorre fuori quando la tocchi.</string>
+    <string name="dual_bubble">Bolle su entrambi i bordi</string>
+    <string name="dual_bubble_body">Una seconda bolla sull\'altro lato, comoda sui tablet. Ognuna mantiene la propria altezza; trascinane una dall\'altra parte per scambiarle.</string>
+    <string name="dual_bubble_wide_only">Solo su schermi grandi</string>
+    <string name="dual_bubble_wide_only_body">Mostra la seconda bolla solo su tablet e pieghevoli aperti.</string>
     <string name="hide_fullscreen">Nascondi nelle app a schermo intero</string>
     <string name="hide_fullscreen_body">Giochi, video e app di streaming. Torna quando torna la barra di stato.</string>
     <string name="hide_in_apps">Nascondi in queste app</string>

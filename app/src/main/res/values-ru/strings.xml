@@ -139,6 +139,10 @@
     <string name="opacity_body">Насколько прозрачна кнопка в покое. Пока вы её держите, она непрозрачная.</string>
     <string name="tuck_bubble">Прятать за край</string>
     <string name="tuck_bubble_body">Пузырь наполовину скрыт за краем экрана и выдвигается при касании.</string>
+    <string name="dual_bubble">Пузыри с обеих сторон</string>
+    <string name="dual_bubble_body">Второй пузырь на другом краю, удобно на планшетах. Каждый помнит свою высоту; перетащите один на другую сторону, чтобы поменять их местами.</string>
+    <string name="dual_bubble_wide_only">Только на больших экранах</string>
+    <string name="dual_bubble_wide_only_body">Показывать второй пузырь только на планшетах и раскрытых складных телефонах.</string>
     <string name="hide_fullscreen">Скрывать в полноэкранных приложениях</string>
     <string name="hide_fullscreen_body">Игры, видео и стриминг. Возвращается вместе со строкой состояния.</string>
     <string name="hide_in_apps">Скрывать в этих приложениях</string>

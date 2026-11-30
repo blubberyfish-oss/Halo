@@ -133,6 +133,10 @@
     <string name="opacity_body">Seberapa transparan gelembung saat diam. Menjadi penuh saat Anda menahannya.</string>
     <string name="tuck_bubble">Selipkan ke tepi</string>
     <string name="tuck_bubble_body">Separuh gelembung tersembunyi di tepi layar dan keluar saat Anda menyentuhnya.</string>
+    <string name="dual_bubble">Gelembung di kedua tepi</string>
+    <string name="dual_bubble_body">Gelembung kedua di sisi lain, berguna di tablet. Masing-masing menyimpan tingginya sendiri; seret satu ke seberang untuk bertukar sisi.</string>
+    <string name="dual_bubble_wide_only">Hanya di layar besar</string>
+    <string name="dual_bubble_wide_only_body">Tampilkan gelembung kedua hanya di tablet dan perangkat lipat yang terbuka.</string>
     <string name="hide_fullscreen">Sembunyikan di aplikasi layar penuh</string>
     <string name="hide_fullscreen_body">Game, video, dan aplikasi OTT. Kembali saat bilah status muncul.</string>
     <string name="hide_in_apps">Sembunyikan di aplikasi ini</string>

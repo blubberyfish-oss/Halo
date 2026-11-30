@@ -137,6 +137,10 @@
     <string name="opacity_body">Quão transparente a bolha fica em repouso. Ela fica sólida enquanto você segura.</string>
     <string name="tuck_bubble">Esconder na borda</string>
     <string name="tuck_bubble_body">Metade da bolha fica escondida na borda da tela e desliza para fora ao tocar.</string>
+    <string name="dual_bubble">Bolhas nas duas bordas</string>
+    <string name="dual_bubble_body">Uma segunda bolha do outro lado, útil em tablets. Cada uma guarda a própria altura; arraste uma para o outro lado para trocá-las.</string>
+    <string name="dual_bubble_wide_only">Só em telas grandes</string>
+    <string name="dual_bubble_wide_only_body">Mostra a segunda bolha só em tablets e dobráveis abertos.</string>
     <string name="hide_fullscreen">Ocultar em apps em tela cheia</string>
     <string name="hide_fullscreen_body">Jogos, vídeos e apps de streaming. Volta quando a barra de status volta.</string>
     <string name="hide_in_apps">Ocultar nestes apps</string>

@@ -166,6 +166,10 @@
     <string name="opacity_body">How see-through the resting bubble is. It turns solid while you hold it.</string>
     <string name="tuck_bubble">Tuck into the edge</string>
     <string name="tuck_bubble_body">Half the bubble hides past the screen edge and slides out when you touch it.</string>
+    <string name="dual_bubble">Bubbles on both edges</string>
+    <string name="dual_bubble_body">A second bubble on the other side, handy on tablets. Each keeps its own height; drag one across to swap sides.</string>
+    <string name="dual_bubble_wide_only">Only on big screens</string>
+    <string name="dual_bubble_wide_only_body">Show the second bubble on tablets and unfolded foldables only.</string>
     <string name="hide_fullscreen">Hide in full-screen apps</string>
     <string name="hide_fullscreen_body">Games, videos and OTT apps. Comes back when the status bar does.</string>
     <string name="hide_in_apps">Hide in these apps</string>

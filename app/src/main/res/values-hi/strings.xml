@@ -135,6 +135,10 @@
     <string name="opacity_body">रुका हुआ बबल कितना पारदर्शी हो। दबाए रखने पर यह पूरा दिखता है।</string>
     <string name="tuck_bubble">किनारे में छिपाएँ</string>
     <string name="tuck_bubble_body">बबल आधा स्क्रीन के किनारे में छिपा रहता है और छूने पर बाहर आ जाता है।</string>
+    <string name="dual_bubble">दोनों किनारों पर बबल</string>
+    <string name="dual_bubble_body">दूसरी तरफ़ एक और बबल, टैबलेट पर काम का। हर बबल अपनी ऊँचाई याद रखता है; किसी एक को उस पार खींचें तो दोनों की जगह बदल जाती है।</string>
+    <string name="dual_bubble_wide_only">सिर्फ़ बड़ी स्क्रीन पर</string>
+    <string name="dual_bubble_wide_only_body">दूसरा बबल सिर्फ़ टैबलेट और खुले फ़ोल्डेबल पर दिखाएँ।</string>
     <string name="hide_fullscreen">फ़ुल-स्क्रीन ऐप में छिपाएं</string>
     <string name="hide_fullscreen_body">गेम, वीडियो और OTT ऐप। स्टेटस बार लौटने पर वापस आता है।</string>
     <string name="hide_in_apps">इन ऐप में छिपाएं</string>

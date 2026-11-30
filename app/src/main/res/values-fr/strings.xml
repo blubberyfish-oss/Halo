@@ -137,6 +137,10 @@
     <string name="opacity_body">Transparence de la bulle au repos. Elle devient opaque quand vous la maintenez.</string>
     <string name="tuck_bubble">Rentrer dans le bord</string>
     <string name="tuck_bubble_body">La bulle se cache à moitié dans le bord de l’écran et ressort quand vous la touchez.</string>
+    <string name="dual_bubble">Bulles des deux côtés</string>
+    <string name="dual_bubble_body">Une deuxième bulle de l\'autre côté, pratique sur tablette. Chacune garde sa propre hauteur ; faites-en glisser une de l\'autre côté pour les échanger.</string>
+    <string name="dual_bubble_wide_only">Seulement sur grand écran</string>
+    <string name="dual_bubble_wide_only_body">Afficher la deuxième bulle uniquement sur tablette et pliable ouvert.</string>
     <string name="hide_fullscreen">Masquer dans les apps en plein écran</string>
     <string name="hide_fullscreen_body">Jeux, vidéos et apps de streaming. Elle revient avec la barre d’état.</string>
     <string name="hide_in_apps">Masquer dans ces apps</string>

@@ -17,6 +17,9 @@ object Prefs {
     const val KEY_FAVORITES = "favorites"
     const val KEY_BUBBLE_RIGHT = "bubble_right"
     private const val KEY_BUBBLE_Y = "bubble_y"
+    private const val KEY_SECOND_BUBBLE_Y = "second_bubble_y"
+    const val KEY_DUAL_BUBBLE = "dual_bubble"
+    const val KEY_DUAL_BUBBLE_WIDE_ONLY = "dual_bubble_wide_only"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_TAP_ACTION = "tap_action"
     private const val KEY_DOUBLE_TAP_ACTION = "double_tap_action"
@@ -238,6 +241,19 @@ object Prefs {
         putBoolean(KEY_BUBBLE_RIGHT, onRight)
         putInt(KEY_BUBBLE_Y, y)
     }
+
+    /** A second bubble on the opposite edge, for tablets and big screens. Off by default. */
+    fun dualBubble(context: Context): Boolean = sp(context).getBoolean(KEY_DUAL_BUBBLE, false)
+    fun setDualBubble(context: Context, on: Boolean) = sp(context).edit { putBoolean(KEY_DUAL_BUBBLE, on) }
+
+    /** Show the second bubble only on wide screens (tablets, unfolded foldables). Off by default. */
+    fun dualBubbleWideOnly(context: Context): Boolean = sp(context).getBoolean(KEY_DUAL_BUBBLE_WIDE_ONLY, false)
+    fun setDualBubbleWideOnly(context: Context, on: Boolean) =
+        sp(context).edit { putBoolean(KEY_DUAL_BUBBLE_WIDE_ONLY, on) }
+
+    /** Height of the second bubble; its side is always opposite the first bubble's. */
+    fun secondBubbleY(context: Context, default: Int): Int = sp(context).getInt(KEY_SECOND_BUBBLE_Y, default)
+    fun saveSecondBubbleY(context: Context, y: Int) = sp(context).edit { putInt(KEY_SECOND_BUBBLE_Y, y) }
 
     fun tapAction(context: Context): TapAction =
         sp(context).getString(KEY_TAP_ACTION, null)

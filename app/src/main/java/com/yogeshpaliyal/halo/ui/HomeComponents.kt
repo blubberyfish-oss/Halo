@@ -780,6 +780,10 @@ fun BubbleCard(
     onOpacity: (Float) -> Unit,
     tuck: Boolean,
     onTuck: (Boolean) -> Unit,
+    dual: Boolean,
+    onDual: (Boolean) -> Unit,
+    dualWideOnly: Boolean,
+    onDualWideOnly: (Boolean) -> Unit,
     hideFullscreen: Boolean,
     onHideFullscreen: (Boolean) -> Unit,
     hiddenAppsCount: Int,
@@ -836,7 +840,8 @@ fun BubbleCard(
         }
 
         BubbleSection.BASICS -> BubbleBasics(
-            size, onSize, opacity, onOpacity, tuck, onTuck, hideFullscreen, onHideFullscreen,
+            size, onSize, opacity, onOpacity, tuck, onTuck, dual, onDual, dualWideOnly, onDualWideOnly,
+            hideFullscreen, onHideFullscreen,
             hiddenAppsCount, hasUsage, onChooseHiddenApps, dots, dotsAccess, onDots,
         )
     }
@@ -851,6 +856,10 @@ private fun BubbleBasics(
     onOpacity: (Float) -> Unit,
     tuck: Boolean,
     onTuck: (Boolean) -> Unit,
+    dual: Boolean,
+    onDual: (Boolean) -> Unit,
+    dualWideOnly: Boolean,
+    onDualWideOnly: (Boolean) -> Unit,
     hideFullscreen: Boolean,
     onHideFullscreen: (Boolean) -> Unit,
     hiddenAppsCount: Int,
@@ -901,6 +910,22 @@ private fun BubbleBasics(
                 tuck,
                 onTuck,
             )
+            SwitchRow(
+                SettingIcons.BothEdges,
+                stringResource(R.string.dual_bubble),
+                stringResource(R.string.dual_bubble_body),
+                dual,
+                onDual,
+            )
+            if (dual) {
+                SwitchRow(
+                    SettingIcons.Tablet,
+                    stringResource(R.string.dual_bubble_wide_only),
+                    stringResource(R.string.dual_bubble_wide_only_body),
+                    dualWideOnly,
+                    onDualWideOnly,
+                )
+            }
         }
 
         SettingsGroup(stringResource(R.string.group_auto_hide)) {

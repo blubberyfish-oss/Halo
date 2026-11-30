@@ -46,19 +46,17 @@ import kotlinx.coroutines.flow.StateFlow
 import java.util.Date
 
 /** Foreground service that owns the bubble window and, during a long-press, the menu window. */
-class HaloService : Service(), BubbleView.Listener {
+class HaloService : Service() {
 
     private lateinit var wm: WindowManager
     private lateinit var repo: AppRepository
-    private var bubble: BubbleView? = null
-    private lateinit var bubbleParams: WindowManager.LayoutParams
+    /** The bubbles on screen: the first one, plus the optional second one on the other edge. */
+    private val docks = mutableListOf<Dock>()
     private var menu: RadialMenuView? = null
-    private var onRight = true
-    private var snapAnimator: ValueAnimator? = null
-    /** Where the bubble rests while the menu has temporarily moved it to the dial's centre. */
-    private var restY: Int? = null
+    /** The bubble whose dial is open. */
+    private var menuOwner: Dock? = null
 
-    /** Bubble width and height in px, from the size setting. */
+    /** Bubble width and height in px, from the size setting (shared by both bubbles). */
     private var bubbleSize = 0
 
     // The window is a bit larger than the bubble itself, so its animations have room.
@@ -107,18 +105,18 @@ class HaloService : Service(), BubbleView.Listener {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // New wallpaper colours (Material You), language or dark mode.
-        bubble?.refreshStyle()
+        docks.forEach { it.view?.refreshStyle() }
         // Rotation or fold/unfold: re-dock to the same side of the new screen size.
-        if (bubble != null) {
-            val homeY = restY ?: bubbleParams.y
-            restY = null
+        if (docks.isNotEmpty()) {
+            val homes = docks.map { dock -> (dock.restY ?: dock.params.y).also { dock.restY = null } }
             removeMenu(animate = false)
-            snapTo(onRight, homeY, animate = false)
+            docks.zip(homes).forEach { (dock, y) -> dock.redock(y) }
+            // Folding or unfolding can change whether the second bubble belongs on this screen.
+            updateSecondBubble()
         }
     }
 
     override fun onDestroy() {
-        snapAnimator?.cancel()
         main.removeCallbacksAndMessages(null)
         Prefs.unregisterListener(this, prefListener)
         NotificationBadges.removeListener(badgeListener)
@@ -126,8 +124,8 @@ class HaloService : Service(), BubbleView.Listener {
         detector?.let { runCatching { wm.removeView(it) } }
         detector = null
         removeMenu(animate = false)
-        bubble?.let { runCatching { wm.removeView(it) } }
-        bubble = null
+        docks.forEach { it.remove() }
+        docks.clear()
         _running.value = false
         HaloTileService.requestUpdate(this)
         super.onDestroy()
@@ -144,12 +142,14 @@ class HaloService : Service(), BubbleView.Listener {
         when (key) {
             Prefs.KEY_HIDE_FULLSCREEN -> applyVisibility()
             Prefs.KEY_SNOOZED_UNTIL -> applySnooze()
-            Prefs.KEY_BUBBLE_OPACITY -> bubble?.refreshOpacity()
+            Prefs.KEY_BUBBLE_OPACITY -> docks.forEach { it.view?.refreshOpacity() }
             Prefs.KEY_BUBBLE_SIZE -> resizeBubble()
             Prefs.KEY_TUCK_BUBBLE -> applyTuckSetting()
             Prefs.KEY_BUBBLE_RIGHT -> applySideSetting()
             Prefs.KEY_BUBBLE_PALETTE, Prefs.KEY_BUBBLE_CHARACTER, Prefs.KEY_BUBBLE_ANIMATIONS,
-            Prefs.KEY_BUBBLE_REACTIONS, Prefs.KEY_AVATAR_VERSION, Prefs.KEY_BUBBLE_ACCESSORY -> bubble?.refreshStyle()
+            Prefs.KEY_BUBBLE_REACTIONS, Prefs.KEY_AVATAR_VERSION, Prefs.KEY_BUBBLE_ACCESSORY ->
+                docks.forEach { it.view?.refreshStyle() }
+            Prefs.KEY_DUAL_BUBBLE, Prefs.KEY_DUAL_BUBBLE_WIDE_ONLY -> updateSecondBubble()
             Prefs.KEY_HIDE_IN_APPS -> updateAppWatch()
             Prefs.KEY_NOTIFICATION_DOTS, Prefs.KEY_FAVORITES, Prefs.KEY_FOLDERS -> updateBubbleBadge()
         }
@@ -161,7 +161,7 @@ class HaloService : Service(), BubbleView.Listener {
     private fun updateBubbleBadge() {
         val on = Prefs.notificationDots(this) &&
             Folders.expand(this, Prefs.favorites(this)).any { it in NotificationBadges.keys }
-        bubble?.badge = on
+        docks.forEach { it.view?.badge = on }
     }
 
     /**
@@ -299,30 +299,27 @@ class HaloService : Service(), BubbleView.Listener {
 
     /** Puts the bubble and the full-screen detector on screen, if they aren't already. */
     private fun addWindows() {
-        if (bubble != null) return
+        if (docks.isNotEmpty()) return
         hiddenNow = false
-        touching = false
-        addBubble()
+        bubbleSize = sizePx()
+        docks += Dock(second = false).also { it.add() }
+        updateSecondBubble()
         if (detector == null) addFullscreenDetector()
         updateBubbleBadge()
     }
 
     /** Takes the bubble and its helper windows off the screen entirely while snoozed. */
     private fun removeWindows() {
-        if (bubble == null && detector == null) return
+        if (docks.isEmpty() && detector == null) return
         // The dial is usually already closing; let that animation finish on its own.
         if (menu != null) removeMenu()
-        restY = null
-        snapAnimator?.cancel()
-        main.removeCallbacks(tuckRunnable)
         main.removeCallbacks(applyRunnable)
         detector?.let { runCatching { wm.removeView(it) } }
         detector = null
-        bubble?.let { runCatching { wm.removeView(it) } }
-        bubble = null
+        docks.forEach { it.remove() }
+        docks.clear()
         fullscreen = false
         hiddenNow = false
-        touching = false
     }
 
     private fun formatTime(millis: Long): String = DateFormat.getTimeFormat(this).format(Date(millis))
@@ -333,16 +330,9 @@ class HaloService : Service(), BubbleView.Listener {
         val hide = (fullscreen && Prefs.hideInFullscreen(this)) || inHiddenApp
         if (hide == hiddenNow) return
         hiddenNow = hide
-        val view = bubble ?: return
+        if (docks.isEmpty()) return
         if (hide) removeMenu()
-        // A hidden bubble must not catch touches meant for the game underneath.
-        bubbleParams.flags = if (hide) {
-            bubbleParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        } else {
-            bubbleParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-        }
-        runCatching { wm.updateViewLayout(view, bubbleParams) }
-        view.setHidden(hide)
+        docks.forEach { it.setHidden(hide) }
     }
 
     // --- windows --------------------------------------------------------------------------
@@ -362,40 +352,42 @@ class HaloService : Service(), BubbleView.Listener {
         }
     }
 
-    /** Applies a new size setting: keep the bubble's centre, then re-dock it. */
+    /** Applies a new size setting: keep each bubble's centre, then re-dock it. */
     private fun resizeBubble() {
-        val view = bubble ?: return
+        if (docks.isEmpty()) return
         removeMenu(animate = false)
-        val centerY = bubbleParams.y + bubbleSize / 2
+        val oldSize = bubbleSize
         bubbleSize = sizePx()
-        bubbleParams.width = bubbleSize
-        bubbleParams.height = bubbleSize
-        runCatching { wm.updateViewLayout(view, bubbleParams) }
-        snapTo(onRight, centerY - bubbleSize / 2, animate = false)
+        docks.forEach { it.resize(oldSize) }
     }
 
-    private fun addBubble() {
-        bubbleSize = sizePx()
-        val screen = screenSize()
-        onRight = Prefs.bubbleOnRight(this)
-        bubbleParams = overlayParams(
-            bubbleSize,
-            bubbleSize,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-        )
-        setNoLimits(Prefs.tuckBubble(this))
-        // Work out the docked position first, then add the window already in place.
-        snapTo(onRight, Prefs.bubbleY(this, (screen.y * 0.4f).toInt()), animate = false)
-        val view = BubbleView(this, this)
-        bubble = view
-        wm.addView(view, bubbleParams)
+    /** True when the settings ask for a second bubble on this screen. */
+    private fun wantSecondBubble(): Boolean =
+        Prefs.dualBubble(this) &&
+            (!Prefs.dualBubbleWideOnly(this) || resources.configuration.smallestScreenWidthDp >= WIDE_SCREEN_DP)
+
+    /** Adds or removes the second bubble to match the settings and the current screen. */
+    private fun updateSecondBubble() {
+        if (docks.isEmpty()) return
+        val second = docks.getOrNull(1)
+        val want = wantSecondBubble()
+        if (want && second == null) {
+            val dock = Dock(second = true)
+            docks += dock
+            dock.add()
+            updateBubbleBadge()
+        } else if (!want && second != null) {
+            if (menuOwner === second) removeMenu(animate = false)
+            second.remove()
+            docks.remove(second)
+        }
     }
 
     /**
      * @param tapMode true when opened by a tap: the menu window then takes touches itself
      * and waits for the user to tap an app (or anywhere else to close).
      */
-    private fun showMenu(tapMode: Boolean = false) {
+    private fun showMenu(owner: Dock, tapMode: Boolean = false) {
         removeMenu(animate = false)
         // Empty folders (all their apps uninstalled) are left out of the dial.
         val favorites = repo.favorites().filter { !it.isFolder || it.children.isNotEmpty() }
@@ -427,24 +419,25 @@ class HaloService : Service(), BubbleView.Listener {
         }
         val scale = minOf(Prefs.dialSize(this).scale, fit).coerceIn(MIN_DIAL_SCALE, 1f)
         val half = fullHalf * scale
-        val bubbleCenter = bubbleParams.y + bubbleSize / 2f
+        val params = owner.params
+        val bubbleCenter = params.y + bubbleSize / 2f
         val lo = top + half
         val hi = screenH - bottom - half
         val centerY = if (lo <= hi) bubbleCenter.coerceIn(lo, hi) else (top + screenH - bottom) / 2f
         if (kotlin.math.abs(centerY - bubbleCenter) > 1f) {
-            restY = bubbleParams.y
+            owner.restY = params.y
         }
         // A tucked bubble is already sliding out from the touch; make sure it ends fully out
         // (and at the dial's centre) even if the move above would cancel that slide.
-        if (kotlin.math.abs(centerY - bubbleCenter) > 1f || bubbleParams.x != dockedX(onRight)) {
-            moveBubble(dockedX(onRight), (centerY - bubbleSize / 2f).toInt(), animate = true)
+        if (kotlin.math.abs(centerY - bubbleCenter) > 1f || params.x != dockedX(owner.onRight)) {
+            owner.moveBubble(dockedX(owner.onRight), (centerY - bubbleSize / 2f).toInt(), animate = true)
         }
 
         val view = RadialMenuView(
             context = this,
-            anchorScreenX = (dockedX(onRight) + bubbleSize / 2).toFloat(),
+            anchorScreenX = (dockedX(owner.onRight) + bubbleSize / 2).toFloat(),
             anchorScreenY = centerY,
-            onRightEdge = onRight,
+            onRightEdge = owner.onRight,
             favorites = favorites,
             recents = recents,
             badged = if (Prefs.notificationDots(this)) NotificationBadges.keys else emptySet(),
@@ -457,7 +450,7 @@ class HaloService : Service(), BubbleView.Listener {
         // Exact display size instead of MATCH_PARENT: an overlay sized MATCH_PARENT stops at the
         // navigation bar, which left an undimmed strip at the bottom.
         val full = screenSize()
-        val params = overlayParams(
+        val menuParams = overlayParams(
             full.x,
             full.y,
             if (tapMode) {
@@ -466,21 +459,21 @@ class HaloService : Service(), BubbleView.Listener {
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             },
         )
-        params.x = 0
-        params.y = 0
+        menuParams.x = 0
+        menuParams.y = 0
         // Glass theme: blur whatever is behind the dial, on phones that support it.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             DialColors.of(Prefs.dialTheme(this), Prefs.bubblePalette(this)).blur &&
             wm.isCrossWindowBlurEnabled
         ) {
-            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-            params.blurBehindRadius = (24 * resources.displayMetrics.density).toInt()
+            menuParams.flags = menuParams.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            menuParams.blurBehindRadius = (24 * resources.displayMetrics.density).toInt()
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Don't let the system shrink the window to avoid the status and navigation bars.
-            params.setFitInsetsTypes(0)
-            params.setFitInsetsSides(0)
-            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            menuParams.setFitInsetsTypes(0)
+            menuParams.setFitInsetsSides(0)
+            menuParams.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
         // Brightness slider used before "Modify system settings" is allowed: take them there.
         view.onBrightnessLocked = {
@@ -490,8 +483,9 @@ class HaloService : Service(), BubbleView.Listener {
         // Volume change ignored: Halo was restarted in the background without audio access.
         view.onVolumeBlocked = { index -> AudioAccessActivity.open(this, index) }
         if (tapMode) armTapMode(view)
-        wm.addView(view, params)
+        wm.addView(view, menuParams)
         menu = view
+        menuOwner = owner
         view.show()
     }
 
@@ -504,7 +498,9 @@ class HaloService : Service(), BubbleView.Listener {
      */
     private fun removeMenu(animate: Boolean = true) {
         val view = menu
+        val owner = menuOwner
         menu = null
+        menuOwner = null
         if (!animate) {
             closingMenus.forEach { runCatching { wm.removeView(it) } }
             closingMenus.clear()
@@ -526,11 +522,11 @@ class HaloService : Service(), BubbleView.Listener {
                 runCatching { wm.removeView(view) }
             }
         }
-        restY?.let { y ->
-            restY = null
-            moveBubble(bubbleParams.x, y, animate = true)
+        owner?.restY?.let { y ->
+            owner.restY = null
+            owner.moveBubble(owner.params.x, y, animate = true)
         }
-        scheduleTuck()
+        docks.forEach { it.scheduleTuck() }
     }
 
     /**
@@ -551,112 +547,24 @@ class HaloService : Service(), BubbleView.Listener {
             dimen("status_bar_height") to dimen("navigation_bar_height")
         }
 
-    /** Moves the bubble window, optionally animating both axes. */
-    private fun moveBubble(targetX: Int, targetY: Int, animate: Boolean) {
-        snapAnimator?.cancel()
-        if (!animate) {
-            bubbleParams.x = targetX
-            bubbleParams.y = targetY
-            // A window that was just added isn't attached yet but can already be moved, so
-            // don't gate on isAttachedToWindow here; only skip if it was never added at all.
-            bubble?.let { runCatching { wm.updateViewLayout(it, bubbleParams) } }
-            return
-        }
-        val startX = bubbleParams.x
-        val startY = bubbleParams.y
-        snapAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 200
-            interpolator = DecelerateInterpolator()
-            addUpdateListener {
-                val f = it.animatedValue as Float
-                bubbleParams.x = (startX + (targetX - startX) * f).toInt()
-                bubbleParams.y = (startY + (targetY - startY) * f).toInt()
-                bubble?.let { b -> if (b.isAttachedToWindow) wm.updateViewLayout(b, bubbleParams) }
-            }
-            start()
-        }
-    }
-
-    // --- docking --------------------------------------------------------------------------
-
-    /**
-     * Docks to a side. Animated snaps (after a drag) land fully out and tuck in a moment later;
-     * instant ones (start, rotation, resize) go straight to the tucked spot when tucking is on.
-     */
-    private fun snapTo(right: Boolean, y: Int, animate: Boolean) {
-        val screen = screenSize()
-        val (top, bottom) = safeInsets()
-        onRight = right
-        val maxY = (screen.y - bottom - bubbleSize).coerceAtLeast(top)
-        val targetY = y.coerceIn(top, maxY)
-        Prefs.saveBubble(this, right, targetY)
-        if (animate) {
-            moveBubble(dockedX(right), targetY, animate = true)
-            scheduleTuck()
-        } else {
-            main.removeCallbacks(tuckRunnable)
-            moveBubble(restX(right), targetY, animate = false)
-        }
-    }
-
-    // --- tucking into the edge ------------------------------------------------------------
-
-    /** True while a finger is on the bubble; it stays out until the gesture ends. */
-    private var touching = false
-    private val tuckRunnable = Runnable { tuckNow() }
-
     /** X with the whole bubble on screen against its edge. */
     private fun dockedX(right: Boolean) = if (right) screenSize().x - bubbleSize else 0
 
-    /** X where the bubble rests: docked, or half off screen when tucking is on. */
+    /** X where a bubble rests: docked, or half off screen when tucking is on. */
     private fun restX(right: Boolean): Int {
         if (!Prefs.tuckBubble(this)) return dockedX(right)
         val hidden = (bubbleSize * TUCK_FRACTION).toInt()
         return if (right) dockedX(right) + hidden else -hidden
     }
 
-    /** Lets the bubble window sit partly past the screen edge (only needed when tucking). */
-    private fun setNoLimits(on: Boolean) {
-        val flag = WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-        bubbleParams.flags = if (on) bubbleParams.flags or flag else bubbleParams.flags and flag.inv()
-    }
-
-    /** Slides back into the edge after a short pause, unless something still needs it out. */
-    private fun scheduleTuck() {
-        main.removeCallbacks(tuckRunnable)
-        if (Prefs.tuckBubble(this)) main.postDelayed(tuckRunnable, TUCK_DELAY_MS)
-    }
-
-    private fun tuckNow() {
-        if (touching || menu != null || restY != null || bubble == null) return
-        val target = restX(onRight)
-        if (bubbleParams.x != target) moveBubble(target, bubbleParams.y, animate = true)
-    }
-
-    /** Side picked in the app (tutorial): slide the bubble across to that edge, same height. */
+    /** Side picked in the app (tutorial), or the other bubble swapped edges: slide across. */
     private fun applySideSetting() {
-        if (bubble == null || menu != null || touching) return
-        val right = Prefs.bubbleOnRight(this)
-        // snapTo saves the side too; an unchanged value doesn't call back here.
-        if (right != onRight) snapTo(right, bubbleParams.y, animate = true)
+        if (menu != null) return
+        docks.forEach { it.applySide() }
     }
 
     private fun applyTuckSetting() {
-        val view = bubble ?: return
-        val on = Prefs.tuckBubble(this)
-        main.removeCallbacks(tuckRunnable)
-        if (on) {
-            setNoLimits(true)
-            runCatching { wm.updateViewLayout(view, bubbleParams) }
-            scheduleTuck()
-        } else if (menu == null && !touching) {
-            // Slide back out fully, then drop the off-screen allowance once it's in place.
-            moveBubble(dockedX(onRight), bubbleParams.y, animate = false)
-            setNoLimits(false)
-            runCatching { wm.updateViewLayout(view, bubbleParams) }
-        } else {
-            setNoLimits(false)
-        }
+        docks.forEach { it.applyTuck() }
     }
 
     private fun screenSize(): Point =
@@ -668,7 +576,7 @@ class HaloService : Service(), BubbleView.Listener {
             Point().also { wm.defaultDisplay.getRealSize(it) }
         }
 
-    // --- BubbleView.Listener --------------------------------------------------------------
+    // --- actions --------------------------------------------------------------------------
 
     /** Opens an app and counts the switch (it unlocks accessories; stays on the phone). */
     private fun launch(app: AppEntry, kind: Stats.Kind) {
@@ -679,83 +587,18 @@ class HaloService : Service(), BubbleView.Listener {
         }
     }
 
-    override fun onTap() = perform(Prefs.tapAction(this), Stats.Kind.TAP, Prefs.tapApp(this))
-
-    override fun onDoubleTap() = perform(Prefs.doubleTapAction(this), Stats.Kind.DOUBLE, Prefs.doubleTapApp(this))
-
-    private fun perform(action: TapAction, kind: Stats.Kind, appKey: String?) {
+    private fun perform(owner: Dock, action: TapAction, kind: Stats.Kind, appKey: String?) {
         when (action) {
             // Quick toggle, like Alt+Tab.
             TapAction.PREVIOUS_APP -> repo.recents(1).firstOrNull()?.let { launch(it, kind) }
             // The one before that: tap and double tap cover your two latest apps.
             TapAction.SECOND_APP -> repo.recents(2).getOrNull(1)?.let { launch(it, kind) }
-            TapAction.OPEN_MENU -> showMenu(tapMode = true)
+            TapAction.OPEN_MENU -> showMenu(owner, tapMode = true)
             TapAction.SCREEN_OFF -> ScreenOffService.turnOff(this)
             // The app picked for this gesture; works for quick actions and work apps too.
             TapAction.OPEN_APP -> appKey?.let(repo::entryFor)?.let { launch(it, kind) }
             TapAction.NOTHING -> Unit
         }
-    }
-
-    override fun onTouchStart() {
-        touching = true
-        main.removeCallbacks(tuckRunnable)
-        val out = dockedX(onRight)
-        if (Prefs.tuckBubble(this) && menu == null && bubbleParams.x != out) {
-            moveBubble(out, bubbleParams.y, animate = true)
-        }
-    }
-
-    override fun onTouchEnd() {
-        touching = false
-        scheduleTuck()
-    }
-
-    override fun onDragMove(rawX: Float, rawY: Float) {
-        snapAnimator?.cancel()
-        bubbleParams.x = (rawX - bubbleSize / 2f).toInt()
-        bubbleParams.y = (rawY - bubbleSize / 2f).toInt()
-        bubble?.let { wm.updateViewLayout(it, bubbleParams) }
-    }
-
-    override fun onDragEnd(rawX: Float, rawY: Float) {
-        snapTo(right = rawX > screenSize().x / 2f, y = bubbleParams.y, animate = true)
-    }
-
-    override fun onMenuOpen(rawX: Float, rawY: Float) = showMenu()
-
-    override fun onMenuMove(rawX: Float, rawY: Float) {
-        if (menu?.updateFinger(rawX, rawY) == true) bubble?.tick()
-    }
-
-    override fun onMenuRelease(rawX: Float, rawY: Float) {
-        val view = menu
-        view?.updateFinger(rawX, rawY)
-        // Let go on a snooze time: hide the bubble for that long.
-        view?.snoozeChoice?.let { choice ->
-            removeMenu()
-            snooze(choice)
-            return
-        }
-        // Let go on the snooze button itself: keep its times up and take the next tap.
-        if (view != null && view.onSnoozeButton) {
-            keepOpenForTap(view)
-            return
-        }
-        // Let go on the brightness or volume slider: the change is already made, just close.
-        if (view?.endSlider() == true) {
-            removeMenu()
-            return
-        }
-        val target = view?.selected
-        if (view != null && target != null && target.isFolder) {
-            // Let go on a folder: keep the dial up with the folder open, and take the next tap.
-            view.openSelectedFolder()
-            keepOpenForTap(view)
-            return
-        }
-        removeMenu()
-        target?.let { launch(it, Stats.Kind.DIAL) }
     }
 
     /** A hold ended but the dial stays up: let its window take the next tap. */
@@ -779,7 +622,244 @@ class HaloService : Service(), BubbleView.Listener {
         }
     }
 
-    override fun onMenuCancel() = removeMenu()
+    // --- one bubble -----------------------------------------------------------------------
+
+    /**
+     * One bubble window and its docking, tucking and gestures. The first bubble keeps the
+     * saved side; the optional [second] one (tablets) always sits on the opposite edge and
+     * remembers its own height. Dragging either across the screen swaps their sides.
+     */
+    private inner class Dock(val second: Boolean) : BubbleView.Listener {
+        private val ctx: Context get() = this@HaloService
+        var view: BubbleView? = null
+        lateinit var params: WindowManager.LayoutParams
+        var onRight = true
+        private var snapAnimator: ValueAnimator? = null
+        /** Where the bubble rests while the menu has temporarily moved it to the dial's centre. */
+        var restY: Int? = null
+        /** True while a finger is on the bubble; it stays out until the gesture ends. */
+        var touching = false
+        private val tuckRunnable = Runnable { tuckNow() }
+
+        private fun savedRight(): Boolean = Prefs.bubbleOnRight(ctx) != second
+
+        fun add() {
+            val screen = screenSize()
+            onRight = savedRight()
+            params = overlayParams(bubbleSize, bubbleSize, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+            setNoLimits(Prefs.tuckBubble(ctx))
+            // Added while the others are hidden (full screen, hidden app): start hidden too.
+            if (hiddenNow) params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            val defaultY = (screen.y * 0.4f).toInt()
+            val y = if (second) Prefs.secondBubbleY(ctx, defaultY) else Prefs.bubbleY(ctx, defaultY)
+            // Work out the docked position first, then add the window already in place.
+            snapTo(onRight, y, animate = false)
+            val v = BubbleView(ctx, this)
+            view = v
+            wm.addView(v, params)
+            if (hiddenNow) v.setHidden(true)
+        }
+
+        fun remove() {
+            snapAnimator?.cancel()
+            main.removeCallbacks(tuckRunnable)
+            restY = null
+            touching = false
+            view?.let { runCatching { wm.removeView(it) } }
+            view = null
+        }
+
+        fun resize(oldSize: Int) {
+            val v = view ?: return
+            val centerY = params.y + oldSize / 2
+            params.width = bubbleSize
+            params.height = bubbleSize
+            runCatching { wm.updateViewLayout(v, params) }
+            snapTo(onRight, centerY - bubbleSize / 2, animate = false)
+        }
+
+        /** Hidden bubbles must not catch touches meant for the game underneath. */
+        fun setHidden(hide: Boolean) {
+            val v = view ?: return
+            params.flags = if (hide) {
+                params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            } else {
+                params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            }
+            runCatching { wm.updateViewLayout(v, params) }
+            v.setHidden(hide)
+        }
+
+        /** Rotation or fold/unfold: re-dock to the same side of the new screen size. */
+        fun redock(homeY: Int) = snapTo(onRight, homeY, animate = false)
+
+        /** Moves the bubble window, optionally animating both axes. */
+        fun moveBubble(targetX: Int, targetY: Int, animate: Boolean) {
+            snapAnimator?.cancel()
+            if (!animate) {
+                params.x = targetX
+                params.y = targetY
+                // A window that was just added isn't attached yet but can already be moved, so
+                // don't gate on isAttachedToWindow here; only skip if it was never added at all.
+                view?.let { runCatching { wm.updateViewLayout(it, params) } }
+                return
+            }
+            val startX = params.x
+            val startY = params.y
+            snapAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 200
+                interpolator = DecelerateInterpolator()
+                addUpdateListener {
+                    val f = it.animatedValue as Float
+                    params.x = (startX + (targetX - startX) * f).toInt()
+                    params.y = (startY + (targetY - startY) * f).toInt()
+                    view?.let { b -> if (b.isAttachedToWindow) wm.updateViewLayout(b, params) }
+                }
+                start()
+            }
+        }
+
+        /**
+         * Docks to a side. Animated snaps (after a drag) land fully out and tuck in a moment later;
+         * instant ones (start, rotation, resize) go straight to the tucked spot when tucking is on.
+         */
+        fun snapTo(right: Boolean, y: Int, animate: Boolean) {
+            val screen = screenSize()
+            val (top, bottom) = safeInsets()
+            onRight = right
+            val maxY = (screen.y - bottom - bubbleSize).coerceAtLeast(top)
+            val targetY = y.coerceIn(top, maxY)
+            if (second) Prefs.saveSecondBubbleY(ctx, targetY) else Prefs.saveBubble(ctx, right, targetY)
+            if (animate) {
+                moveBubble(dockedX(right), targetY, animate = true)
+                scheduleTuck()
+            } else {
+                main.removeCallbacks(tuckRunnable)
+                moveBubble(restX(right), targetY, animate = false)
+            }
+        }
+
+        /** Lets the bubble window sit partly past the screen edge (only needed when tucking). */
+        private fun setNoLimits(on: Boolean) {
+            val flag = WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            params.flags = if (on) params.flags or flag else params.flags and flag.inv()
+        }
+
+        /** Slides back into the edge after a short pause, unless something still needs it out. */
+        fun scheduleTuck() {
+            main.removeCallbacks(tuckRunnable)
+            if (Prefs.tuckBubble(ctx)) main.postDelayed(tuckRunnable, TUCK_DELAY_MS)
+        }
+
+        private fun tuckNow() {
+            if (touching || menu != null || restY != null || view == null) return
+            val target = restX(onRight)
+            if (params.x != target) moveBubble(target, params.y, animate = true)
+        }
+
+        /** Follows the saved side: the first bubble's own, or the opposite one for the second. */
+        fun applySide() {
+            if (view == null || touching) return
+            val right = savedRight()
+            if (right != onRight) snapTo(right, params.y, animate = true)
+        }
+
+        fun applyTuck() {
+            val v = view ?: return
+            val on = Prefs.tuckBubble(ctx)
+            main.removeCallbacks(tuckRunnable)
+            if (on) {
+                setNoLimits(true)
+                runCatching { wm.updateViewLayout(v, params) }
+                scheduleTuck()
+            } else if (menu == null && !touching) {
+                // Slide back out fully, then drop the off-screen allowance once it's in place.
+                moveBubble(dockedX(onRight), params.y, animate = false)
+                setNoLimits(false)
+                runCatching { wm.updateViewLayout(v, params) }
+            } else {
+                setNoLimits(false)
+            }
+        }
+
+        // --- BubbleView.Listener ----------------------------------------------------------
+
+        override fun onTap() = perform(this, Prefs.tapAction(ctx), Stats.Kind.TAP, Prefs.tapApp(ctx))
+
+        override fun onDoubleTap() =
+            perform(this, Prefs.doubleTapAction(ctx), Stats.Kind.DOUBLE, Prefs.doubleTapApp(ctx))
+
+        override fun onTouchStart() {
+            touching = true
+            main.removeCallbacks(tuckRunnable)
+            val out = dockedX(onRight)
+            if (Prefs.tuckBubble(ctx) && menu == null && params.x != out) {
+                moveBubble(out, params.y, animate = true)
+            }
+        }
+
+        override fun onTouchEnd() {
+            touching = false
+            scheduleTuck()
+        }
+
+        override fun onDragMove(rawX: Float, rawY: Float) {
+            snapAnimator?.cancel()
+            params.x = (rawX - bubbleSize / 2f).toInt()
+            params.y = (rawY - bubbleSize / 2f).toInt()
+            view?.let { wm.updateViewLayout(it, params) }
+        }
+
+        override fun onDragEnd(rawX: Float, rawY: Float) {
+            val right = rawX > screenSize().x / 2f
+            snapTo(right = right, y = params.y, animate = true)
+            // The second bubble's side is the first's opposite: dropping it across swaps them,
+            // and the first bubble slides over (through the side setting's listener).
+            if (second && Prefs.bubbleOnRight(ctx) == right) Prefs.setBubbleOnRight(ctx, !right)
+        }
+
+        override fun onMenuOpen(rawX: Float, rawY: Float) = showMenu(this)
+
+        override fun onMenuMove(rawX: Float, rawY: Float) {
+            if (menuOwner !== this) return
+            if (menu?.updateFinger(rawX, rawY) == true) view?.tick()
+        }
+
+        override fun onMenuRelease(rawX: Float, rawY: Float) {
+            if (menuOwner !== this) return
+            val menuView = menu
+            menuView?.updateFinger(rawX, rawY)
+            // Let go on a snooze time: hide the bubble for that long.
+            menuView?.snoozeChoice?.let { choice ->
+                removeMenu()
+                snooze(choice)
+                return
+            }
+            // Let go on the snooze button itself: keep its times up and take the next tap.
+            if (menuView != null && menuView.onSnoozeButton) {
+                keepOpenForTap(menuView)
+                return
+            }
+            // Let go on the brightness or volume slider: the change is already made, just close.
+            if (menuView?.endSlider() == true) {
+                removeMenu()
+                return
+            }
+            val target = menuView?.selected
+            if (menuView != null && target != null && target.isFolder) {
+                // Let go on a folder: keep the dial up with the folder open, and take the next tap.
+                menuView.openSelectedFolder()
+                keepOpenForTap(menuView)
+                return
+            }
+            removeMenu()
+            target?.let { launch(it, Stats.Kind.DIAL) }
+        }
+
+        override fun onMenuCancel() {
+            if (menuOwner === this) removeMenu()
+        }
+    }
 
     // --- foreground notification ----------------------------------------------------------
 
@@ -843,6 +923,8 @@ class HaloService : Service(), BubbleView.Listener {
         private const val MIN_DIAL_SCALE = 0.5f
         /** How long the bubble stays out after you let go before tucking back in. */
         private const val TUCK_DELAY_MS = 1500L
+        /** Smallest-width (dp) from which a screen counts as wide: tablets and unfolded foldables. */
+        private const val WIDE_SCREEN_DP = 600
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "com.yogeshpaliyal.halo.STOP"
         private const val ACTION_WAKE = "com.yogeshpaliyal.halo.WAKE"

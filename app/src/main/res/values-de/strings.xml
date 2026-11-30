@@ -135,6 +135,10 @@
     <string name="opacity_body">Wie durchsichtig die ruhende Blase ist. Beim Halten wird sie voll sichtbar.</string>
     <string name="tuck_bubble">Am Rand verstecken</string>
     <string name="tuck_bubble_body">Die Blase steckt halb im Bildschirmrand und gleitet beim Berühren heraus.</string>
+    <string name="dual_bubble">Blasen an beiden Rändern</string>
+    <string name="dual_bubble_body">Eine zweite Blase auf der anderen Seite, praktisch auf Tablets. Jede behält ihre eigene Höhe; zieh eine hinüber, um die Seiten zu tauschen.</string>
+    <string name="dual_bubble_wide_only">Nur auf großen Bildschirmen</string>
+    <string name="dual_bubble_wide_only_body">Die zweite Blase nur auf Tablets und aufgeklappten Foldables zeigen.</string>
     <string name="hide_fullscreen">In Vollbild-Apps ausblenden</string>
     <string name="hide_fullscreen_body">Spiele, Videos und Streaming-Apps. Kommt zurück, sobald die Statusleiste zurückkommt.</string>
     <string name="hide_in_apps">In diesen Apps ausblenden</string>
