@@ -31,7 +31,6 @@
     <string name="notification_wake">Afficher</string>
     <string name="action_flashlight">Lampe torche</string>
     <string name="action_volume">Volume</string>
-    <string name="action_screen_off">Écran éteint</string>
     <string name="action_play_pause">Lecture / pause</string>
     <string name="tap_previous">App précédente</string>
     <string name="tap_previous_desc">Revenir à la dernière app utilisée</string>
@@ -39,8 +38,6 @@
     <string name="tap_second_desc">Revenir à l’app utilisée juste avant</string>
     <string name="tap_menu">Ouvrir le menu</string>
     <string name="tap_menu_desc">Afficher le menu, puis toucher une app</string>
-    <string name="tap_screen_off">Éteindre l\'écran</string>
-    <string name="tap_screen_off_desc">Verrouille le téléphone, comme le bouton marche/arrêt</string>
     <string name="tap_nothing">Ne rien faire</string>
     <string name="tap_nothing_desc">Ignorer les appuis</string>
     <string name="delay_short">Court</string>

@@ -31,7 +31,6 @@
     <string name="notification_wake">Tampilkan sekarang</string>
     <string name="action_flashlight">Senter</string>
     <string name="action_volume">Volume</string>
-    <string name="action_screen_off">Layar mati</string>
     <string name="action_play_pause">Putar / jeda</string>
     <string name="tap_previous">Aplikasi sebelumnya</string>
     <string name="tap_previous_desc">Kembali ke aplikasi terakhir yang dipakai</string>
@@ -39,8 +38,6 @@
     <string name="tap_second_desc">Kembali ke aplikasi sebelum yang terakhir</string>
     <string name="tap_menu">Buka menu</string>
     <string name="tap_menu_desc">Tampilkan menu, lalu ketuk aplikasi</string>
-    <string name="tap_screen_off">Matikan layar</string>
-    <string name="tap_screen_off_desc">Kunci ponsel, seperti tombol daya</string>
     <string name="tap_nothing">Tidak melakukan apa pun</string>
     <string name="tap_nothing_desc">Abaikan ketukan</string>
     <string name="delay_short">Pendek</string>

@@ -31,7 +31,6 @@
     <string name="notification_wake">Şimdi göster</string>
     <string name="action_flashlight">Fener</string>
     <string name="action_volume">Ses</string>
-    <string name="action_screen_off">Ekranı kapat</string>
     <string name="action_play_pause">Oynat / duraklat</string>
     <string name="tap_previous">Önceki uygulama</string>
     <string name="tap_previous_desc">Son kullandığınız uygulamaya dönün</string>
@@ -39,8 +38,6 @@
     <string name="tap_second_desc">Sondan önce kullandığınız uygulamaya dönün</string>
     <string name="tap_menu">Menüyü aç</string>
     <string name="tap_menu_desc">Menüyü göster, sonra bir uygulamaya dokun</string>
-    <string name="tap_screen_off">Ekranı kapat</string>
-    <string name="tap_screen_off_desc">Telefonu güç tuşu gibi kilitler</string>
     <string name="tap_nothing">Hiçbir şey yapma</string>
     <string name="tap_nothing_desc">Dokunmaları yok say</string>
     <string name="delay_short">Kısa</string>

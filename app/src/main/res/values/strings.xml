@@ -39,15 +39,6 @@
     <string name="action_flashlight">Flashlight</string>
     <string name="action_volume">Volume</string>
     <string name="action_play_pause">Play / pause</string>
-    <string name="action_screen_off">Screen off</string>
-    <string name="screen_off_consent_title">Use Accessibility to turn off the screen?</string>
-    <string name="screen_off_consent_body">Android only lets apps turn off the screen through an accessibility service. Halo uses its accessibility service for one thing: to lock your phone, like pressing the power button, when you pick Screen off. Fingerprint and face unlock keep working.</string>
-    <string name="screen_off_consent_data">Halo\'s accessibility service doesn\'t read your screen, what you type or any other content, and doesn\'t control other apps. Halo collects no data and shares nothing, through this service or any other way. You can turn it off any time in Accessibility settings.\n\nIf you agree, Halo opens Accessibility settings. Find Halo screen off there and turn it on, then try again.</string>
-    <string name="screen_off_consent_agree">Agree and open settings</string>
-    <string name="screen_off_consent_decline">No thanks</string>
-    <string name="screen_off_service_label">Halo screen off</string>
-    <string name="screen_off_service_summary">Lets Halo turn off the screen</string>
-    <string name="screen_off_service_desc">Lets the Screen off action in Halo lock your phone, just like pressing the power button. Fingerprint and face unlock keep working. Halo doesn\'t read or control anything on your screen, and collects no data.</string>
 
     <!-- Settings choices -->
     <string name="tap_previous">Previous app</string>
@@ -56,8 +47,6 @@
     <string name="tap_second_desc">Jump to the app you used before that</string>
     <string name="tap_menu">Open menu</string>
     <string name="tap_menu_desc">Show the menu, then tap an app</string>
-    <string name="tap_screen_off">Turn off screen</string>
-    <string name="tap_screen_off_desc">Lock the phone, like the power button</string>
     <string name="tap_nothing">Do nothing</string>
     <string name="tap_nothing_desc">Ignore taps</string>
     <string name="delay_short">Short</string>

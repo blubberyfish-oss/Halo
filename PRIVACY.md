@@ -1,6 +1,6 @@
 # Halo privacy policy
 
-**Effective date:** 30 November 2026
+**Effective date:** 1 December 2026
 
 Halo is a floating app switcher for Android, developed by Yogesh Paliyal. In short: **Halo does not collect, store on a server, share or sell any of your data.** The app has no internet permission, so it cannot send anything off your phone.
 
@@ -29,10 +29,9 @@ This information never leaves your phone through Halo. It is deleted when you un
 | Photo picker (optional) | Only if you choose "Your photo" for the bubble: Android shares just the one image you pick. Halo keeps a small 256 px copy in its private storage. It never leaves your phone. |
 | Recap tally (on your phone) | Which apps you open with Halo, when (hour) and with which gesture, as daily counts for the last 62 days. Used only to make your Recap on your phone; never uploaded. You can reset it from the Recap. |
 | Modify system settings (optional) | Only to change screen brightness from the brightness slider around the dial. Halo asks for it the first time you use that slider and changes nothing else. Media volume needs no permission. |
-| Accessibility service (optional) | Only if you use the Screen off action: Halo's "Halo screen off" accessibility service locks your phone, like pressing the power button. Halo asks you first and opens Accessibility settings only if you agree. The service listens to no events, can't read your screen or what you type, and doesn't control other apps. It collects, stores and shares nothing. You can turn it off any time in Accessibility settings. |
 | List installed apps | Shows your apps so you can choose favourites, and opens the app you pick. The list stays on your phone. |
 
-Halo has **no** internet, location, contacts, camera, microphone or storage permissions.
+Halo has **no** internet, location, contacts, camera, microphone, storage or accessibility permissions.
 
 ## Analytics, ads and tracking
 

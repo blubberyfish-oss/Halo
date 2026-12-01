@@ -98,7 +98,7 @@ All three are the same app, signed with the same key.
 
 - **No internet permission.** Android won't let Halo connect to the internet, so nothing can leave your phone.
 - **No ads, no analytics, no account.**
-- **Accessibility only if you want Screen off.** Switching apps never needs it. The optional Screen off action uses a tiny accessibility service that only locks the phone, reads nothing on screen and is off unless you turn it on.
+- **No Accessibility access needed.** Many app switchers ask for it; Halo doesn't.
 - **Open source.** Every line of code is in this repository. Read the [privacy policy](PRIVACY.md).
 
 ## Questions
@@ -114,7 +114,6 @@ All three are the same app, signed with the same key.
 | Modify system settings | Lets the brightness slider change your screen brightness | No: only asked when you first use it |
 | Notification access | Shows a dot on apps with unread notifications. Halo sees which apps, never what the notifications say | No: off unless you turn on notification dots |
 | Run at startup | Brings the bubble back after a restart, if it was on | Automatic |
-| Accessibility service | Lets the Screen off action lock your phone, like the power button. It reads nothing on screen and collects nothing | No: only if you use Screen off, and Halo asks first |
 
 None of these let Halo send data anywhere, because it has no internet permission.
 </details>
