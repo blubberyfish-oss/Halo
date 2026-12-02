@@ -32,6 +32,9 @@ object Prefs {
     private const val KEY_VOLUME_ON_TOP = "volume_on_top"
     private const val KEY_HIDDEN_RECENTS = "hidden_recents"
     private const val KEY_SHOW_RECENTS = "show_recents"
+    private const val KEY_RECENT_COUNT = "recent_count"
+    private const val KEY_RECENT_WINDOW = "recent_window"
+    private const val KEY_HIDE_CLOSED_RECENTS = "hide_closed_recents"
     const val KEY_HIDE_FULLSCREEN = "hide_fullscreen"
     const val KEY_BUBBLE_OPACITY = "bubble_opacity"
     const val KEY_BUBBLE_SIZE = "bubble_size"
@@ -98,6 +101,28 @@ object Prefs {
     /** Recent apps fill the dial's outer ring. On by default; off leaves favourites and sliders only. */
     fun showRecents(context: Context): Boolean = sp(context).getBoolean(KEY_SHOW_RECENTS, true)
     fun setShowRecents(context: Context, on: Boolean) = sp(context).edit { putBoolean(KEY_SHOW_RECENTS, on) }
+
+    /** How many recent apps the outer ring shows, 1 to [MAX_RECENTS]. */
+    fun recentCount(context: Context): Int =
+        sp(context).getInt(KEY_RECENT_COUNT, MAX_RECENTS).coerceIn(1, MAX_RECENTS)
+    fun setRecentCount(context: Context, count: Int) =
+        sp(context).edit { putInt(KEY_RECENT_COUNT, count.coerceIn(1, MAX_RECENTS)) }
+
+    /** How far back the outer ring looks for recently opened apps. Three days by default. */
+    fun recentWindow(context: Context): RecentWindow =
+        sp(context).getString(KEY_RECENT_WINDOW, null)
+            ?.let { runCatching { RecentWindow.valueOf(it) }.getOrNull() }
+            ?: RecentWindow.DAYS_3
+    fun setRecentWindow(context: Context, window: RecentWindow) =
+        sp(context).edit { putString(KEY_RECENT_WINDOW, window.name) }
+
+    /**
+     * Best guess at leaving out apps closed from Recents (issue #49): drops an app once every
+     * screen it opened has been destroyed. Off by default.
+     */
+    fun hideClosedRecents(context: Context): Boolean = sp(context).getBoolean(KEY_HIDE_CLOSED_RECENTS, false)
+    fun setHideClosedRecents(context: Context, on: Boolean) =
+        sp(context).edit { putBoolean(KEY_HIDE_CLOSED_RECENTS, on) }
 
     /** Packages the user never wants in the recent-apps ring. */
     fun hiddenRecents(context: Context): Set<String> =

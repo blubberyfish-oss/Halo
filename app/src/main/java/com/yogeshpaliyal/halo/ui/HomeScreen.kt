@@ -125,6 +125,9 @@ fun HomeScreen() {
     var showPicker by remember { mutableStateOf(false) }
     var showRecents by remember { mutableStateOf(Prefs.showRecents(context)) }
     var hiddenRecents by remember { mutableStateOf(Prefs.hiddenRecents(context)) }
+    var recentCount by remember { mutableIntStateOf(Prefs.recentCount(context)) }
+    var recentWindow by remember { mutableStateOf(Prefs.recentWindow(context)) }
+    var hideClosedRecents by remember { mutableStateOf(Prefs.hideClosedRecents(context)) }
     var showHiddenPicker by remember { mutableStateOf(false) }
     // Apps opened by tap / double tap when set to "Open an app".
     var tapAppKey by remember { mutableStateOf(Prefs.tapApp(context)) }
@@ -395,6 +398,12 @@ fun HomeScreen() {
                     hiddenCount = hiddenRecents.size,
                     hasUsage = hasUsage,
                     onChooseHidden = { showHiddenPicker = true },
+                    recentCount = recentCount,
+                    onRecentCount = { recentCount = it; Prefs.setRecentCount(context, it) },
+                    recentWindow = recentWindow,
+                    onRecentWindow = { recentWindow = it; Prefs.setRecentWindow(context, it) },
+                    hideClosed = hideClosedRecents,
+                    onHideClosed = { hideClosedRecents = it; Prefs.setHideClosedRecents(context, it) },
                 )
                 }
             }

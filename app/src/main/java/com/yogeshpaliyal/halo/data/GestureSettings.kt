@@ -13,6 +13,14 @@ enum class TapAction(@StringRes val labelRes: Int, @StringRes val descriptionRes
     NOTHING(R.string.tap_nothing, R.string.tap_nothing_desc),
 }
 
+/** How far back the outer ring looks for recently opened apps (issue #49). */
+enum class RecentWindow(@StringRes val labelRes: Int, val hours: Long) {
+    HOUR_1(R.string.recent_window_1h, 1),
+    HOURS_6(R.string.recent_window_6h, 6),
+    DAY_1(R.string.recent_window_1d, 24),
+    DAYS_3(R.string.recent_window_3d, 72),
+}
+
 /** How long you hold the bubble before the menu opens. */
 enum class HoldDelay(@StringRes val labelRes: Int, val millis: Long) {
     SHORT(R.string.delay_short, 200),

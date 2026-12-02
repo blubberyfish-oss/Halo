@@ -11,6 +11,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -133,20 +134,31 @@ class AppRepository(context: Context) {
      * Most recently opened personal-profile apps, newest first. Android's usage data only
      * covers this profile, so work apps can be favourites but never recents. The app on
      * screen right now, home screens and Halo itself are left out.
+     *
+     * With [forRing], the outer ring's own settings apply too: how far back to look, and
+     * (opt-in, Android 10+) leaving out apps whose screens have all been closed. Android
+     * doesn't let apps read the real Recents list, so that last part is only a best guess
+     * (issue #49).
      */
-    fun recents(limit: Int, excludeKeys: Set<String> = emptySet()): List<AppEntry> {
+    @Suppress("DEPRECATION")
+    fun recents(limit: Int, excludeKeys: Set<String> = emptySet(), forRing: Boolean = false): List<AppEntry> {
         if (!Permissions.hasUsageAccess(context)) return emptyList()
         val usm = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
 
         val end = System.currentTimeMillis()
-        val events = usm.queryEvents(end - TimeUnit.DAYS.toMillis(3), end)
+        val window = if (forRing) TimeUnit.HOURS.toMillis(Prefs.recentWindow(context).hours) else TimeUnit.DAYS.toMillis(3)
+        val hideClosed = forRing && Prefs.hideClosedRecents(context) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val events = usm.queryEvents(end - window, end)
         val lastResumed = HashMap<String, Long>()
+        // For "hide closed apps": per package, which of its screens are still alive.
+        val liveScreens = HashMap<String, HashMap<String, Boolean>>()
         var foreground: String? = null
         var foregroundTime = 0L
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            @Suppress("DEPRECATION") // Same value as ACTIVITY_RESUMED (API 29+).
+            // MOVE_TO_FOREGROUND / BACKGROUND are the same values as ACTIVITY_RESUMED / PAUSED (API 29+).
             if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
                 // Track what's on screen even for excluded screens, so it's never offered.
                 if (event.timeStamp >= foregroundTime) {
@@ -157,6 +169,16 @@ class AppRepository(context: Context) {
                 // permission dialogs and so on) shouldn't count as recently used here either.
                 if (!excludedFromRecents(event.packageName, event.className)) {
                     lastResumed[event.packageName] = event.timeStamp
+                }
+            }
+            if (hideClosed) {
+                val screen = event.className ?: continue
+                when (event.eventType) {
+                    UsageEvents.Event.MOVE_TO_FOREGROUND,
+                    UsageEvents.Event.MOVE_TO_BACKGROUND,
+                    UsageEvents.Event.ACTIVITY_STOPPED,
+                    -> liveScreens.getOrPut(event.packageName, ::HashMap)[screen] = true
+                    ACTIVITY_DESTROYED -> liveScreens.getOrPut(event.packageName, ::HashMap)[screen] = false
                 }
             }
         }
@@ -170,6 +192,8 @@ class AppRepository(context: Context) {
             .filter { pkg ->
                 pkg != context.packageName && pkg != foreground && pkg !in home && pkg !in hidden && pkg !in excludeKeys
             }
+            // Every screen it showed was destroyed: most likely swiped away from Recents.
+            .filter { pkg -> !hideClosed || liveScreens[pkg]?.containsValue(true) != false }
             .mapNotNull(::entryFor) // Also drops packages with no launcher activity.
             .take(limit)
             .toList()
@@ -224,6 +248,14 @@ class AppRepository(context: Context) {
         }
 
     private val excludedCache = HashMap<String, Boolean>()
+
+    private companion object {
+        /**
+         * UsageEvents.Event.ACTIVITY_DESTROYED (Android 10+). It's a system API constant, so
+         * the SDK doesn't expose the name, but usage data does include these events.
+         */
+        const val ACTIVITY_DESTROYED = 24
+    }
 
     /** True if this activity is declared with excludeFromRecents. */
     private fun excludedFromRecents(pkg: String, className: String?): Boolean {

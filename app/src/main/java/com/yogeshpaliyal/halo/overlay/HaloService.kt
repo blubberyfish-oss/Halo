@@ -392,7 +392,7 @@ class HaloService : Service() {
         // Empty folders (all their apps uninstalled) are left out of the dial.
         val favorites = repo.favorites().filter { !it.isFolder || it.children.isNotEmpty() }
         val recents = if (Prefs.showRecents(this)) {
-            repo.recents(Prefs.MAX_RECENTS, excludeKeys = favorites.mapTo(HashSet()) { it.key })
+            repo.recents(Prefs.recentCount(this), excludeKeys = favorites.mapTo(HashSet()) { it.key }, forRing = true)
         } else {
             emptyList()
         }

@@ -132,6 +132,19 @@
     <string name="hide_recents_pick">Tick apps to keep out of the outer ring</string>
     <string name="hide_recents_picked">%d hidden</string>
     <string name="show_recents">Show recent apps</string>
+    <string name="recent_count_title">Number of recent apps</string>
+    <plurals name="recent_count_detail">
+        <item quantity="one">Up to %d app in the outer ring</item>
+        <item quantity="other">Up to %d apps in the outer ring</item>
+    </plurals>
+    <string name="recent_window_title">Look back</string>
+    <string name="recent_window_detail">Apps opened within the last %s</string>
+    <string name="recent_window_1h">1 hour</string>
+    <string name="recent_window_6h">6 hours</string>
+    <string name="recent_window_1d">1 day</string>
+    <string name="recent_window_3d">3 days</string>
+    <string name="hide_closed_title">Hide apps I\'ve closed (experimental)</string>
+    <string name="hide_closed_body">Best guess: skips apps you swiped away from Recents. Android doesn\'t share the real Recents list, so some open apps may be skipped too, and some phones don\'t report this.</string>
     <string name="show_recents_off">Off: holding the bubble shows only favourites and sliders.</string>
 
     <!-- Gestures -->

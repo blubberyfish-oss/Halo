@@ -99,6 +99,8 @@ object SettingIcons {
     val NoAction by lazy { icon("no_action", circle(12f, 12f, 9f) + "M5.6 5.6l12.8 12.8") }
     val Bolt by lazy { icon("bolt", "M13 2L4.5 13.5H11L10 22l8.5-11.5H12z") }
     val Hourglass by lazy { icon("hourglass", "M7 3h10M7 21h10M8 3v3.5l4 5.5-4 5.5V21M16 3v3.5L12 12l4 5.5V21") }
+    val History by lazy { icon("history", "M3 12a9 9 0 1 0 2.6-6.4M3 4v4h4M12 7v5l3 2") }
+    val Closed by lazy { icon("closed", "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 9l6 6M15 9l-6 6") }
     val DotSmall by lazy { icon("dot_small", circle(12f, 12f, 3.5f)) }
     val DotMedium by lazy { icon("dot_medium", circle(12f, 12f, 6f)) }
     val DotLarge by lazy { icon("dot_large", circle(12f, 12f, 9f)) }

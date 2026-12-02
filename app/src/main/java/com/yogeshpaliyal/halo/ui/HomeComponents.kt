@@ -87,6 +87,8 @@ import com.yogeshpaliyal.halo.data.BubbleSize
 import com.yogeshpaliyal.halo.data.HoldDelay
 import com.yogeshpaliyal.halo.data.IconShapes
 import com.yogeshpaliyal.halo.data.Prefs
+import com.yogeshpaliyal.halo.data.RecentWindow
+import android.os.Build
 import com.yogeshpaliyal.halo.data.TapAction
 import android.util.LruCache
 import androidx.compose.ui.unit.Dp
@@ -961,7 +963,10 @@ private fun BubbleBasics(
     }
 }
 
-/** Outer ring settings: whether recents show at all, and which apps never appear as recents. */
+/**
+ * Outer ring settings: whether recents show at all, how many and how far back, a best-guess
+ * filter for apps closed from Recents, and which apps never appear as recents.
+ */
 @Composable
 fun RecentsCard(
     showRecents: Boolean,
@@ -969,57 +974,69 @@ fun RecentsCard(
     hiddenCount: Int,
     hasUsage: Boolean,
     onChooseHidden: () -> Unit,
+    recentCount: Int,
+    onRecentCount: (Int) -> Unit,
+    recentWindow: RecentWindow,
+    onRecentWindow: (RecentWindow) -> Unit,
+    hideClosed: Boolean,
+    onHideClosed: (Boolean) -> Unit,
 ) {
+    val res = LocalContext.current.resources
     Card(shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.padding(20.dp)) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { onShowRecents(!showRecents) }
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.show_recents), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(
-                            when {
-                                !showRecents -> R.string.show_recents_off
-                                hasUsage -> R.string.recents_hint
-                                else -> R.string.recents_need_usage
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(Modifier.padding(vertical = 8.dp)) {
+            SwitchRow(
+                SettingIcons.Apps,
+                stringResource(R.string.show_recents),
+                stringResource(
+                    when {
+                        !showRecents -> R.string.show_recents_off
+                        hasUsage -> R.string.recents_hint
+                        else -> R.string.recents_need_usage
+                    },
+                ),
+                showRecents,
+                onShowRecents,
+            )
+            if (showRecents) {
+                ChoiceRow(
+                    icon = SettingIcons.Menu,
+                    title = stringResource(R.string.recent_count_title),
+                    value = recentCount,
+                    options = (1..Prefs.MAX_RECENTS).toList(),
+                    label = { it.toString() },
+                    detail = { plural(R.plurals.recent_count_detail, it) },
+                    optionIcon = { SettingIcons.Menu },
+                    onSelect = onRecentCount,
+                )
+                ChoiceRow(
+                    icon = SettingIcons.History,
+                    title = stringResource(R.string.recent_window_title),
+                    value = recentWindow,
+                    options = RecentWindow.entries,
+                    label = { res.getString(it.labelRes) },
+                    detail = { res.getString(R.string.recent_window_detail, res.getString(it.labelRes)) },
+                    optionIcon = { SettingIcons.History },
+                    onSelect = onRecentWindow,
+                )
+                // Needs the "screen closed" events Android 10 added to usage data.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    SwitchRow(
+                        SettingIcons.Closed,
+                        stringResource(R.string.hide_closed_title),
+                        stringResource(R.string.hide_closed_body),
+                        hideClosed,
+                        onHideClosed,
                     )
                 }
-                Spacer(Modifier.width(12.dp))
-                Switch(checked = showRecents, onCheckedChange = onShowRecents)
-            }
-            if (showRecents) {
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(onClick = onChooseHidden)
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.hide_recents_title), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            when (hiddenCount) {
-                                0 -> stringResource(R.string.hide_recents_none)
-                                else -> plural(R.plurals.hide_recents_count, hiddenCount)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    TextButton(onClick = onChooseHidden) { Text(stringResource(R.string.choose)) }
-                }
+                ActionRow(
+                    SettingIcons.NoAction,
+                    stringResource(R.string.hide_recents_title),
+                    when (hiddenCount) {
+                        0 -> stringResource(R.string.hide_recents_none)
+                        else -> plural(R.plurals.hide_recents_count, hiddenCount)
+                    },
+                    onClick = onChooseHidden,
+                )
             }
         }
     }
