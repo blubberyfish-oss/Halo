@@ -17,14 +17,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.Prefs
@@ -96,7 +99,7 @@ fun AppPickerSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
+                Button(onClick = onDismiss) { Text(stringResource(R.string.done)) }
             }
             if (header != null) {
                 Spacer(Modifier.height(12.dp))
@@ -120,27 +123,26 @@ fun AppPickerSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(16.dp))
+        val showLeading = leadingRow != null && query.isBlank()
+        // The rows sit in one grouped surface: each is its own tile, with the
+        // group's outer corners rounded more than the joins between tiles.
+        val groupSize = filtered.size + if (showLeading) 1 else 0
         LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
-            if (leadingRow != null && query.isBlank()) {
-                item(key = "leading") { leadingRow() }
-            }
-            if (loading) {
-                item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
-                    }
+            if (showLeading) {
+                item(key = "leading") {
+                    Box(Modifier.groupedRow(0, groupSize)) { leadingRow?.invoke() }
                 }
             }
-            items(filtered, key = { it.key }) { app ->
+            itemsIndexed(filtered, key = { _, app -> app.key }) { i, app ->
                 val isSelected = app.key in selected
                 val enabled = isSelected || !full
                 Row(
                     Modifier
-                        .fillMaxWidth()
+                        .groupedRow(i + if (showLeading) 1 else 0, groupSize)
                         .clickable(enabled = enabled) { onToggle(app) }
                         .alpha(if (enabled) 1f else 0.4f)
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AppIcon(app, 40.dp)
@@ -164,21 +166,59 @@ fun AppPickerSheet(
                             Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.edit_item, app.label))
                         }
                     }
-                    if (isSelected) {
-                        if (showOrder) {
-                            Text(
-                                "${selected.indexOf(app.key) + 1}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Spacer(Modifier.width(8.dp))
+                    // Fixed-width slots at the end of every row, so the order
+                    // numbers and ticks line up in straight columns.
+                    if (showOrder) {
+                        Box(Modifier.width(OrderSlot), contentAlignment = Alignment.Center) {
+                            if (isSelected) {
+                                Text(
+                                    "${selected.indexOf(app.key) + 1}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
-                        Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.selected), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Box(Modifier.size(CheckSlot), contentAlignment = Alignment.Center) {
+                        if (isSelected) {
+                            Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.selected), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+            if (loading) {
+                item(key = "loading") {
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
                     }
                 }
             }
         }
     }
+}
+
+private val OrderSlot = 24.dp
+private val CheckSlot = 24.dp
+private val GroupOuterCorner = 20.dp
+private val GroupInnerCorner = 4.dp
+
+/** One tile of the picker's grouped surface; [index] of [count] decides which corners are rounded. */
+@Composable
+private fun Modifier.groupedRow(index: Int, count: Int): Modifier {
+    val shape = groupShape(index, count, GroupOuterCorner, GroupInnerCorner)
+    return this
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp)
+        .padding(bottom = 2.dp)
+        .clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+}
+
+private fun groupShape(index: Int, count: Int, outer: Dp, inner: Dp): Shape {
+    val top = if (index == 0) outer else inner
+    val bottom = if (index == count - 1) outer else inner
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
 /** Folder tag for picker rows: "Folder · 3". */
@@ -203,7 +243,7 @@ fun NewFolderRow(enabled: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.4f)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
