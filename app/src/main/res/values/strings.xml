@@ -40,6 +40,9 @@
     <string name="action_volume">Volume</string>
     <string name="action_play_pause">Play / pause</string>
 
+    <string name="action_screenshot">Screenshot</string>
+    <string name="accessibility_screenshot_description">Allows Halo to trigger a system screenshot when selected from the radial menu.</string>
+
     <!-- Settings choices -->
     <string name="tap_previous">Previous app</string>
     <string name="tap_previous_desc">Jump back to the app you used last</string>
