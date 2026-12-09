@@ -20,7 +20,7 @@
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- Package visibility: only launchable apps and home screens. -->
+    <!-- Package visibility: launchable apps, home screens, and third-party icon packs. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -29,6 +29,9 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="org.adw.launcher.THEMES" />
         </intent>
     </queries>
 
@@ -116,6 +119,20 @@
             <meta-data
                 android:name="android.service.quicksettings.TOGGLEABLE_TILE"
                 android:value="true" />
+        </service>
+
+        <!-- Accessibility service: lets the Screenshot quick action capture the screen natively. -->
+        <service
+            android:name=".service.HaloAccessibilityService"
+            android:exported="true"
+            android:label="@string/action_screenshot"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
         </service>
     </application>
 </manifest>
