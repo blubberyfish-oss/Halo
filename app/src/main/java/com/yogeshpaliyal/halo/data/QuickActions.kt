@@ -1,7 +1,7 @@
 package com.yogeshpaliyal.halo.data
 
-import androidx.annotation.StringRes
 import android.content.Context
+import android.content.Intent
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -9,19 +9,21 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.KeyEvent
 import android.widget.Toast
+import androidx.annotation.StringRes
 import com.yogeshpaliyal.halo.R
+import com.yogeshpaliyal.halo.service.HaloAccessibilityService
 
 /**
- * Non-app items that can sit in the favourites ring. None of them needs a permission:
- * the torch API doesn't require camera access, the volume panel and media keys are plain
- * AudioManager calls.
+ * Non-app items that can sit in the favourites ring.
  */
 enum class QuickAction(val key: String, @StringRes val labelRes: Int) {
     FLASHLIGHT("action:flashlight", R.string.action_flashlight),
     VOLUME("action:volume", R.string.action_volume),
     PLAY_PAUSE("action:play_pause", R.string.action_play_pause),
+    SCREENSHOT("action:screenshot", R.string.action_screenshot),
     ;
 
     companion object {
@@ -43,6 +45,7 @@ object QuickActions {
         QuickAction.FLASHLIGHT -> if (torchOn) R.drawable.ic_action_flashlight_on else R.drawable.ic_action_flashlight
         QuickAction.VOLUME -> R.drawable.ic_action_volume
         QuickAction.PLAY_PAUSE -> R.drawable.ic_action_play_pause
+        QuickAction.SCREENSHOT -> R.drawable.ic_action_screenshot
     }
 
     fun isAvailable(context: Context, action: QuickAction): Boolean =
@@ -61,6 +64,26 @@ object QuickActions {
             am.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0))
             am.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0))
             true
+        }
+        QuickAction.SCREENSHOT -> {
+            if (HaloAccessibilityService.instance == null) {
+                Toast.makeText(
+                    context,
+                    "Enable 'Screenshot' under Downloaded Apps in Accessibility",
+                    Toast.LENGTH_LONG
+                ).show()
+                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                false
+            } else {
+                // 180ms delay lets Halo's radial menu close cleanly before snapping
+                Handler(Looper.getMainLooper()).postDelayed({
+                    HaloAccessibilityService.takeScreenshot()
+                }, 180L)
+                true
+            }
         }
     }
 
