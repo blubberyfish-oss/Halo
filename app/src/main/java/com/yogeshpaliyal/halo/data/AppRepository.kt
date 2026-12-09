@@ -6,8 +6,8 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.LauncherActivityInfo
 import android.content.pm.ActivityInfo
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
@@ -36,7 +36,7 @@ data class AppEntry(
     val isWork: Boolean,
     /** False while the work profile is paused. Opening it then shows the system "Unpause?" prompt. */
     val available: Boolean,
-    /** Set for quick actions (flashlight, volume, play/pause) instead of an app. */
+    /** Set for quick actions (flashlight, volume, play/pause, screenshot) instead of an app. */
     val action: QuickAction? = null,
     /** The apps inside, when this is a folder. */
     val children: List<AppEntry> = emptyList(),
@@ -60,6 +60,11 @@ class AppRepository(context: Context) {
     private val me = Process.myUserHandle()
     // Shared by background loaders, so it must be thread-safe.
     private val iconCache = ConcurrentHashMap<String, Drawable>()
+    val iconPackManager = IconPackManager(this.context)
+
+    private fun selectedIconPack(): String? =
+        context.getSharedPreferences(CUSTOM_PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_ICON_PACK, null)
 
     /**
      * Favourites key format: a bare package name for the personal profile (the format older
@@ -227,10 +232,14 @@ class AppRepository(context: Context) {
             packageName = pkg,
             label = info.label.toString(),
             iconLoader = {
-                // The style is part of the cache key, so changing it in settings takes effect
-                // the next time the dial (or a list) loads its icons.
+                // Both shape style and icon pack are part of the cache key, so changing either
+                // in settings takes effect automatically the next time icons are loaded.
                 val style = IconShapes.style(context)
-                iconCache.getOrPut("$key#${style.cacheKey}") { loadIcon(info, user, style) }
+                val iconPackPkg = selectedIconPack().orEmpty()
+                iconPackManager.loadIconPack(iconPackPkg.ifEmpty { null })
+                iconCache.getOrPut("$key#${style.cacheKey}#$iconPackPkg") {
+                    loadIcon(info, user, style, iconPackPkg.isNotEmpty())
+                }
             },
             component = info.componentName,
             user = user,
@@ -240,16 +249,33 @@ class AppRepository(context: Context) {
     }
 
     /** Badged: work apps get the briefcase (outside the shape), personal apps are unchanged. */
-    private fun loadIcon(info: LauncherActivityInfo, user: UserHandle, style: IconStyle): Drawable =
-        if (style.isDefault) {
-            info.getBadgedIcon(0)
+    private fun loadIcon(
+        info: LauncherActivityInfo,
+        user: UserHandle,
+        style: IconStyle,
+        hasIconPack: Boolean,
+    ): Drawable {
+        val baseIcon = if (hasIconPack) {
+            iconPackManager.getIconForApp(info.componentName.packageName, info.getIcon(0))
         } else {
-            context.packageManager.getUserBadgedIcon(IconShapes.apply(context, info.getIcon(0), style), user)
+            info.getIcon(0)
         }
+
+        return if (style.isDefault && !hasIconPack) {
+            info.getBadgedIcon(0)
+        } else if (style.isDefault) {
+            context.packageManager.getUserBadgedIcon(baseIcon, user)
+        } else {
+            context.packageManager.getUserBadgedIcon(IconShapes.apply(context, baseIcon, style), user)
+        }
+    }
 
     private val excludedCache = HashMap<String, Boolean>()
 
-    private companion object {
+    companion object {
+        const val CUSTOM_PREFS = "halo_custom_prefs"
+        const val KEY_ICON_PACK = "icon_pack_pkg"
+
         /**
          * UsageEvents.Event.ACTIVITY_DESTROYED (Android 10+). It's a system API constant, so
          * the SDK doesn't expose the name, but usage data does include these events.
