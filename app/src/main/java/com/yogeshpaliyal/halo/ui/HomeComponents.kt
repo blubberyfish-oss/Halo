@@ -1,41 +1,27 @@
 package com.yogeshpaliyal.halo.ui
 
-import androidx.compose.ui.platform.LocalContext
-import com.yogeshpaliyal.halo.R
-import com.yogeshpaliyal.halo.overlay.BubblePalette
-import com.yogeshpaliyal.halo.overlay.BubbleCharacter
+import android.os.Build
+import android.util.LruCache
 import androidx.annotation.PluralsRes
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import kotlin.math.roundToInt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,7 +37,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -60,41 +45,54 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.graphics.drawable.toBitmap
+import com.yogeshpaliyal.halo.R
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.BubbleSize
 import com.yogeshpaliyal.halo.data.HoldDelay
 import com.yogeshpaliyal.halo.data.IconShapes
 import com.yogeshpaliyal.halo.data.Prefs
 import com.yogeshpaliyal.halo.data.RecentWindow
-import android.os.Build
 import com.yogeshpaliyal.halo.data.TapAction
-import android.util.LruCache
-import androidx.compose.ui.unit.Dp
+import com.yogeshpaliyal.halo.overlay.BubbleCharacter
+import com.yogeshpaliyal.halo.overlay.BubblePalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Quantity string ("1 app" / "3 apps") in the current language. */
@@ -111,22 +109,16 @@ private val iconBitmaps = LruCache<String, ImageBitmap>(400)
  */
 @Composable
 fun rememberIcon(app: AppEntry): ImageBitmap? {
-    // Folder icons are drawn from their apps, so they change when the folder is edited.
-    // The icon shape is part of the key too, so picking another shape redraws icons at once.
     val context = LocalContext.current
     val styleVersion = IconShapes.version
     val style = remember(styleVersion) { IconShapes.style(context).cacheKey }
     val cacheKey = remember(app.key, app.label, app.children, style) {
         app.key + "|" + app.label + "|" + app.children.joinToString(",") { it.key } + "#" + style
     }
-    // Keyed on the app, not just its place in the layout: slots are reused when favourites are
-    // reordered, and a produceState would keep showing the icon of the app that used to be there.
     val bitmap = remember(cacheKey) { mutableStateOf(iconBitmaps.get(cacheKey)) }
     LaunchedEffect(cacheKey) {
         if (bitmap.value == null) {
             bitmap.value = withContext(Dispatchers.Default) {
-                // Loaded again rather than app.icon, which keeps the shape it was first drawn in.
-                // One drawable can be shown in two places at once; don't render it twice in parallel.
                 val icon = app.iconLoader()
                 synchronized(icon) { icon.toBitmap(128, 128).asImageBitmap() }
             }.also { iconBitmaps.put(cacheKey, it) }
@@ -265,7 +257,6 @@ data class SetupStep(
     val title: String,
     val body: String,
     val done: Boolean,
-    /** Shown under a step that isn't done yet, with a button that opens App info. */
     val restrictedHelp: (() -> Unit)? = null,
     val onGrant: () -> Unit,
 )
@@ -341,10 +332,6 @@ private fun StepBadge(number: Int, done: Boolean) {
     }
 }
 
-/**
- * Explains Android's "restricted setting" block for sideloaded apps and links to App info,
- * where the ⋮ menu has "Allow restricted settings".
- */
 @Composable
 private fun RestrictedHint(onOpenAppInfo: () -> Unit) {
     Column(
@@ -381,7 +368,6 @@ fun FavoritesCard(
     onAdd: () -> Unit,
     onRemove: (AppEntry) -> Unit,
     onMove: (index: Int, delta: Int) -> Unit,
-    /** Drag and drop: the dragged favourite and the one it was dropped on trade places. */
     onSwap: (from: Int, to: Int) -> Unit,
     onEditFolder: (AppEntry) -> Unit,
 ) {
@@ -391,11 +377,9 @@ fun FavoritesCard(
     var dragIndex by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
 
-    // The drag gesture outlives the composition it started in; read the latest values.
     val count by rememberUpdatedState(favorites.size)
     val swap by rememberUpdatedState(onSwap)
 
-    /** Slot the dragged favourite would land on, from how far it has moved in whole slots. */
     fun targetIndex(): Int {
         if (dragIndex < 0 || slotSize == IntSize.Zero || count == 0) return -1
         val col = dragIndex % COLUMNS + (dragOffset.x / (slotSize.width + gapPx)).roundToInt()
@@ -420,7 +404,6 @@ fun FavoritesCard(
             Spacer(Modifier.height(14.dp))
             val target = targetIndex()
             (0 until Prefs.MAX_FAVORITES).chunked(COLUMNS).forEach { row ->
-                // The dragged slot must draw above the other row too, so lift its whole row.
                 Row(
                     Modifier.zIndex(if (dragIndex in row) 1f else 0f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -502,7 +485,6 @@ private fun FilledSlot(
     canMoveDown: Boolean,
     onMove: (Int) -> Unit,
     onRemove: () -> Unit,
-    /** Set for folders. */
     onEdit: (() -> Unit)?,
     dragModifier: Modifier,
 ) {
@@ -607,7 +589,6 @@ private fun EmptySlot(onAdd: () -> Unit) {
 
 // --- Gestures: two fixed, three configurable --------------------------------------------
 
-/** Icon for a tap action, in its menu. */
 private fun tapIcon(action: TapAction) = when (action) {
     TapAction.PREVIOUS_APP -> SettingIcons.Previous
     TapAction.SECOND_APP -> SettingIcons.BeforeLast
@@ -628,7 +609,6 @@ private fun sizeIcon(size: BubbleSize) = when (size) {
     BubbleSize.LARGE -> SettingIcons.DotLarge
 }
 
-/** Gestures, as small groups: how-to hints, then tap actions, hold, and the dial's sliders. */
 @Composable
 fun GesturesCard(
     tapAction: TapAction,
@@ -736,7 +716,6 @@ fun GesturesCard(
                 volumeSlider,
                 onVolumeSlider,
             )
-            // Only matters when both sliders are on.
             if (brightnessSlider && volumeSlider) {
                 SwitchRow(
                     SettingIcons.Swap,
@@ -750,15 +729,11 @@ fun GesturesCard(
     }
 }
 
-/** Which part of the bubble settings a page shows. */
 enum class BubbleSection {
-    /** Character, colours, animations, reactions: the customise screen. */
     APPEARANCE,
-    /** Size, opacity, when to hide, notification dots: on the home screen. */
     BASICS,
 }
 
-/** How the bubble looks, when it steps aside, and notification dots: one page each. */
 @Composable
 fun BubbleCard(
     section: BubbleSection,
@@ -848,7 +823,6 @@ fun BubbleCard(
     }
 }
 
-/** The home screen's bubble settings, as small groups: look, position, auto-hide, dots. */
 @Composable
 private fun BubbleBasics(
     size: BubbleSize,
@@ -898,7 +872,7 @@ private fun BubbleBasics(
                 value = opacity,
                 onValueChange = onOpacity,
                 valueRange = 0.3f..1f,
-                steps = 6, // 30, 40, ... 100
+                steps = 6,
                 modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
             )
         }
@@ -963,10 +937,6 @@ private fun BubbleBasics(
     }
 }
 
-/**
- * Outer ring settings: whether recents show at all, how many and how far back, a best-guess
- * filter for apps closed from Recents, and which apps never appear as recents.
- */
 @Composable
 fun RecentsCard(
     showRecents: Boolean,
@@ -1004,7 +974,7 @@ fun RecentsCard(
                     value = recentCount,
                     options = (1..Prefs.MAX_RECENTS).toList(),
                     label = { it.toString() },
-                    detail = { plural(R.plurals.recent_count_detail, it) },
+                    detail = { res.getQuantityString(R.plurals.recent_count_detail, it, it) },
                     optionIcon = { SettingIcons.Menu },
                     onSelect = onRecentCount,
                 )
@@ -1018,7 +988,6 @@ fun RecentsCard(
                     optionIcon = { SettingIcons.History },
                     onSelect = onRecentWindow,
                 )
-                // Needs the "screen closed" events Android 10 added to usage data.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     SwitchRow(
                         SettingIcons.Closed,
@@ -1042,7 +1011,6 @@ fun RecentsCard(
     }
 }
 
-/** Small "Action" chip for quick actions (flashlight, volume, play/pause) in the picker. */
 @Composable
 fun ActionTag() {
     Text(
@@ -1056,7 +1024,6 @@ fun ActionTag() {
     )
 }
 
-/** Small "Work" / "Work · paused" chip shown next to work-profile apps. */
 @Composable
 fun WorkTag(paused: Boolean) {
     Text(
@@ -1088,12 +1055,10 @@ fun PrivateSpaceNote() {
     }
 }
 
-/** "Opens Instagram" once an app is picked for that gesture. */
 private fun tapDetail(res: android.content.res.Resources, action: TapAction, app: AppEntry?): String =
     if (action == TapAction.OPEN_APP && app != null) res.getString(R.string.tap_opens, app.label)
     else res.getString(action.descriptionRes)
 
-/** Under a tap gesture set to "Open an app": the chosen app, and a button to change it. */
 @Composable
 private fun GestureAppRow(app: AppEntry?, onChoose: () -> Unit) {
     Row(
