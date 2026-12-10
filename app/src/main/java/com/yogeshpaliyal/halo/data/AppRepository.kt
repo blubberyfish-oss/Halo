@@ -190,12 +190,27 @@ class AppRepository(context: Context) {
 
         val home = homePackages()
         val hidden = Prefs.hiddenRecents(context)
+        val googlePkg = "com.google.android.googlequicksearchbox"
+        val geminiPkg = "com.google.android.apps.bard"
+        val hasGeminiApp = runCatching {
+            launcherApps.getActivityList(geminiPkg, me).isNotEmpty()
+        }.getOrDefault(false)
+        val activeForeground = if (foreground == googlePkg && hasGeminiApp) geminiPkg else foreground
+
         return lastResumed.entries
             .asSequence()
             .sortedByDescending { it.value }
-            .map { it.key }
+            .map { entry ->
+                if (entry.key == googlePkg && hasGeminiApp) geminiPkg else entry.key
+            }
+            .distinct()
             .filter { pkg ->
-                pkg != context.packageName && pkg != foreground && pkg !in home && pkg !in hidden && pkg !in excludeKeys
+                pkg != context.packageName &&
+                    pkg != activeForeground &&
+                    pkg != "com.miui.securitycenter" &&
+                    pkg !in home &&
+                    pkg !in hidden &&
+                    pkg !in excludeKeys
             }
             // Every screen it showed was destroyed: most likely swiped away from Recents.
             .filter { pkg -> !hideClosed || liveScreens[pkg]?.containsValue(true) != false }
