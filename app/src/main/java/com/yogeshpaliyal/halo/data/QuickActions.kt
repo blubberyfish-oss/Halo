@@ -48,7 +48,7 @@ object QuickActions {
         QuickAction.VOLUME -> R.drawable.ic_action_volume
         QuickAction.PLAY_PAUSE -> R.drawable.ic_action_play_pause
         QuickAction.SCREENSHOT -> R.drawable.ic_action_screenshot
-        QuickAction.AUTO_BRIGHTNESS -> R.drawable.ic_action_flashlight_on
+        QuickAction.AUTO_BRIGHTNESS -> R.drawable.ic_action_auto_brightness
     }
 
     fun isAvailable(context: Context, action: QuickAction): Boolean =
