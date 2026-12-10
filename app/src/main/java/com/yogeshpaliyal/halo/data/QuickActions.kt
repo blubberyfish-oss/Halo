@@ -6,6 +6,7 @@ import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -24,6 +25,7 @@ enum class QuickAction(val key: String, @StringRes val labelRes: Int) {
     VOLUME("action:volume", R.string.action_volume),
     PLAY_PAUSE("action:play_pause", R.string.action_play_pause),
     SCREENSHOT("action:screenshot", R.string.action_screenshot),
+    AUTO_BRIGHTNESS("action:auto_brightness", R.string.action_auto_brightness),
     ;
 
     companion object {
@@ -46,6 +48,7 @@ object QuickActions {
         QuickAction.VOLUME -> R.drawable.ic_action_volume
         QuickAction.PLAY_PAUSE -> R.drawable.ic_action_play_pause
         QuickAction.SCREENSHOT -> R.drawable.ic_action_screenshot
+        QuickAction.AUTO_BRIGHTNESS -> R.drawable.ic_action_flashlight_on
     }
 
     fun isAvailable(context: Context, action: QuickAction): Boolean =
@@ -69,7 +72,7 @@ object QuickActions {
             if (HaloAccessibilityService.instance == null) {
                 Toast.makeText(
                     context,
-                    "Enable 'Screenshot' under Downloaded Apps in Accessibility",
+                    "Enable 'Halo' under Downloaded Apps in Accessibility",
                     Toast.LENGTH_LONG
                 ).show()
                 val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
@@ -85,6 +88,45 @@ object QuickActions {
                 true
             }
         }
+        QuickAction.AUTO_BRIGHTNESS -> toggleAutoBrightness(context)
+    }
+
+    private fun toggleAutoBrightness(context: Context): Boolean {
+        if (!Settings.System.canWrite(context)) {
+            Toast.makeText(
+                context,
+                "Allow 'Modify system settings' for Halo",
+                Toast.LENGTH_LONG,
+            ).show()
+            val intent = Intent(
+                Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                Uri.parse("package:${context.packageName}"),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            return false
+        }
+        return runCatching {
+            val isAuto = Settings.System.getInt(
+                context.contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+            ) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+            val nextMode = if (isAuto) {
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+            } else {
+                Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+            }
+            Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                nextMode,
+            )
+            Toast.makeText(
+                context,
+                if (!isAuto) "Auto-Brightness: ON" else "Auto-Brightness: OFF",
+                Toast.LENGTH_SHORT,
+            ).show()
+            true
+        }.getOrDefault(false)
     }
 
     private fun audio(context: Context) = context.getSystemService(AudioManager::class.java)
