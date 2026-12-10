@@ -205,8 +205,7 @@ class AppRepository(context: Context) {
             }
             .distinct()
             .filter { pkg ->
-                pkg != context.packageName &&
-                    pkg != activeForeground &&
+                pkg != activeForeground &&
                     pkg != "com.miui.securitycenter" &&
                     pkg !in home &&
                     pkg !in hidden &&
