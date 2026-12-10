@@ -84,14 +84,51 @@ class AppRepository(context: Context) {
     /** Quick actions offered in the favourites picker, before the apps. */
     fun quickActions(): List<AppEntry> = QuickAction.entries.mapNotNull { actionEntry(it) }
 
-    private fun actionEntry(action: QuickAction): AppEntry? {
+private fun actionEntry(action: QuickAction): AppEntry? {
         if (!QuickActions.isAvailable(context, action)) return null
-        val icon = ContextCompat.getDrawable(context, QuickActions.iconRes(action)) ?: return null
+        val raw = ContextCompat.getDrawable(context, QuickActions.iconRes(action))?.mutate() ?: return null
+        val badge = object : Drawable() {
+            private val bgPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xE622262E.toInt()
+            }
+            private val rimPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 2f * context.resources.displayMetrics.density
+                color = 0x33FFFFFF
+            }
+
+            override fun draw(canvas: android.graphics.Canvas) {
+                val b = bounds
+                val cx = b.exactCenterX()
+                val cy = b.exactCenterY()
+                val r = minOf(b.width(), b.height()) / 2f
+                if (r <= 0f) return
+                canvas.drawCircle(cx, cy, r, bgPaint)
+                canvas.drawCircle(cx, cy, r - rimPaint.strokeWidth / 2f, rimPaint)
+                val pad = (r * 0.44f).toInt()
+                raw.setBounds(b.left + pad, b.top + pad, b.right - pad, b.bottom - pad)
+                raw.setTint(0xFFFFFFFF.toInt())
+                raw.draw(canvas)
+            }
+
+            override fun setAlpha(alpha: Int) {
+                bgPaint.alpha = (alpha * 0.90f).toInt()
+                rimPaint.alpha = (alpha * 0.20f).toInt()
+                raw.alpha = alpha
+            }
+
+            override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+                raw.colorFilter = colorFilter
+            }
+
+            @Suppress("DEPRECATION")
+            override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+        }
         return AppEntry(
             key = action.key,
             packageName = "",
             label = context.getString(action.labelRes),
-            iconLoader = { icon },
+            iconLoader = { badge },
             component = null,
             user = null,
             isWork = false,
