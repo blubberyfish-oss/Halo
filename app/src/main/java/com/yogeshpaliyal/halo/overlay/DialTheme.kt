@@ -63,11 +63,11 @@ data class DialColors(
                 blur = true,
             )
             DialTheme.DAYLIGHT -> DialColors(
-                scrim = 0xFF000000.toInt(), scrimAlpha = 115,
-                band = 0x8A12141A.toInt(),
-                edgeOuter = 0x38FFFFFF, edgeInner = 0x1FFFFFFF,
-                glow = 0x4DFFFFFF,
-                pill = 0xE61C1F26.toInt(), pillText = 0xFFFFFFFF.toInt(), hintText = 0xFFFFFFFF.toInt(),
+                scrim = 0xFF000000.toInt(), scrimAlpha = 70,
+                band = 0x4DFFFFFF,
+                edgeOuter = 0x99FFFFFF.toInt(), edgeInner = 0x66FFFFFF,
+                glow = 0x66FFFFFF,
+                pill = 0xEBFFFFFF.toInt(), pillText = 0xFF14121F.toInt(), hintText = 0xFFFFFFFF.toInt(),
                 blur = true,
             )
         }
