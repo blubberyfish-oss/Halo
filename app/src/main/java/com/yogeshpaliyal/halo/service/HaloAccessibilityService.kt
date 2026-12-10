@@ -58,5 +58,11 @@ class HaloAccessibilityService : AccessibilityService() {
 
         @Volatile
         var onImeHeightChanged: ((Int) -> Unit)? = null
+
+        fun takeScreenshot() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                instance?.performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
+            }
+        }
     }
 }
