@@ -117,11 +117,17 @@ class HaloService : Service() {
         return START_STICKY
     }
 
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         docks.forEach { it.view?.refreshStyle() }
         if (docks.isNotEmpty()) {
-            val homes = docks.map { dock -> (dock.restY ?: dock.params.y).also { dock.restY = null } }
+            val homes = docks.map { dock ->
+                val saved = dock.imeRestY ?: dock.restY ?: dock.params.y
+                dock.imeRestY = null
+                dock.restY = null
+                saved
+            }
             removeMenu(animate = false)
             docks.zip(homes).forEach { (dock, y) -> dock.redock(y) }
             updateSecondBubble()
@@ -187,6 +193,8 @@ class HaloService : Service() {
         docks.forEach { it.view?.badge = on }
     }
 
+    private var imeBottom = 0
+
     private fun addFullscreenDetector() {
         val view = View(this)
         val params = WindowManager.LayoutParams(
@@ -202,6 +210,11 @@ class HaloService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             view.setOnApplyWindowInsetsListener { _, insets ->
                 onFullscreenChanged(!insets.isVisible(WindowInsets.Type.statusBars()))
+                val newImeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom
+                if (newImeBottom != imeBottom) {
+                    imeBottom = newImeBottom
+                    docks.forEach { it.adjustForIme(imeBottom) }
+                }
                 insets
             }
         } else {
@@ -578,6 +591,27 @@ class HaloService : Service() {
         var onRight = true
         private var snapAnimator: ValueAnimator? = null
         var restY: Int? = null
+        var imeRestY: Int? = null
+
+        fun adjustForIme(imeHeightPx: Int) {
+            if (view == null || touching || menu != null) return
+            val screenH = screenSize().y
+            val (top, _) = safeInsets()
+            val margin = (16 * resources.displayMetrics.density).toInt()
+            if (imeHeightPx > 0) {
+                val maxAllowedY = (screenH - imeHeightPx - bubbleHeight - margin).coerceAtLeast(top)
+                val currentY = imeRestY ?: params.y
+                if (currentY > maxAllowedY) {
+                    if (imeRestY == null) imeRestY = params.y
+                    moveBubble(params.x, maxAllowedY, animate = true)
+                }
+            } else {
+                imeRestY?.let { savedY ->
+                    imeRestY = null
+                    moveBubble(params.x, savedY, animate = true)
+                }
+            }
+        }
         var touching = false
         private val tuckRunnable = Runnable { tuckNow() }
 
@@ -602,6 +636,7 @@ class HaloService : Service() {
             snapAnimator?.cancel()
             main.removeCallbacks(tuckRunnable)
             restY = null
+            imeRestY = null
             touching = false
             view?.let { runCatching { wm.removeView(it) } }
             view = null
@@ -609,6 +644,7 @@ class HaloService : Service() {
 
         fun resize(oldHeight: Int) {
             val v = view ?: return
+            imeRestY = null
             val centerY = params.y + oldHeight / 2
             params.width = bubbleWidth
             params.height = bubbleHeight
@@ -734,6 +770,7 @@ class HaloService : Service() {
         }
 
         override fun onDragEnd(rawX: Float, rawY: Float) {
+            imeRestY = null
             val right = rawX > screenSize().x / 2f
             snapTo(right = right, y = params.y, animate = true)
             if (second && Prefs.bubbleOnRight(ctx) == right) Prefs.setBubbleOnRight(ctx, !right)
