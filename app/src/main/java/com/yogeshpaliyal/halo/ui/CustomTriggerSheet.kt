@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.yogeshpaliyal.halo.data.AppRepository
 import com.yogeshpaliyal.halo.data.IconPackManager
 import com.yogeshpaliyal.halo.overlay.HaloService
+import com.yogeshpaliyal.halo.overlay.RadialMenuView
 import com.yogeshpaliyal.halo.service.HaloAccessibilityService
 import kotlin.math.roundToInt
 
@@ -75,6 +76,15 @@ fun CustomTriggerSheet(onDismiss: () -> Unit) {
 
     var autoBrightness by remember {
         mutableStateOf(isSystemAutoBrightnessOn(context))
+    }
+    var showHubTime by remember {
+        mutableStateOf(prefs.getBoolean(RadialMenuView.KEY_HUB_SHOW_TIME, true))
+    }
+    var showHubDate by remember {
+        mutableStateOf(prefs.getBoolean(RadialMenuView.KEY_HUB_SHOW_DATE, true))
+    }
+    var showHubBattery by remember {
+        mutableStateOf(prefs.getBoolean(RadialMenuView.KEY_HUB_SHOW_BATTERY, true))
     }
     var isRectangle by remember {
         mutableStateOf(prefs.getBoolean(HaloService.KEY_TRIGGER_RECTANGLE, true))
@@ -141,6 +151,55 @@ fun CustomTriggerSheet(onDismiss: () -> Unit) {
                         if (setSystemAutoBrightness(context, target)) {
                             autoBrightness = target
                         }
+                    },
+                )
+            }
+
+            HorizontalDivider()
+
+            Text("Center Hub Display", style = MaterialTheme.typography.titleMedium)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Show Time", style = MaterialTheme.typography.bodyLarge)
+                Switch(
+                    checked = showHubTime,
+                    onCheckedChange = {
+                        showHubTime = it
+                        prefs.edit().putBoolean(RadialMenuView.KEY_HUB_SHOW_TIME, it).apply()
+                    },
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Show Date", style = MaterialTheme.typography.bodyLarge)
+                Switch(
+                    checked = showHubDate,
+                    onCheckedChange = {
+                        showHubDate = it
+                        prefs.edit().putBoolean(RadialMenuView.KEY_HUB_SHOW_DATE, it).apply()
+                    },
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Show Battery %", style = MaterialTheme.typography.bodyLarge)
+                Switch(
+                    checked = showHubBattery,
+                    onCheckedChange = {
+                        showHubBattery = it
+                        prefs.edit().putBoolean(RadialMenuView.KEY_HUB_SHOW_BATTERY, it).apply()
                     },
                 )
             }
