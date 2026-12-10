@@ -2,6 +2,7 @@ package com.yogeshpaliyal.halo.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +39,33 @@ import com.yogeshpaliyal.halo.overlay.HaloService
 import com.yogeshpaliyal.halo.service.HaloAccessibilityService
 import kotlin.math.roundToInt
 
+private fun isSystemAutoBrightnessOn(context: Context): Boolean = runCatching {
+    Settings.System.getInt(
+        context.contentResolver,
+        Settings.System.SCREEN_BRIGHTNESS_MODE,
+    ) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+}.getOrDefault(false)
+
+private fun setSystemAutoBrightness(context: Context, enabled: Boolean): Boolean {
+    if (!Settings.System.canWrite(context)) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_WRITE_SETTINGS,
+            Uri.parse("package:${context.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        return false
+    }
+    return runCatching {
+        Settings.System.putInt(
+            context.contentResolver,
+            Settings.System.SCREEN_BRIGHTNESS_MODE,
+            if (enabled) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+            else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+        )
+        true
+    }.getOrDefault(false)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomTriggerSheet(onDismiss: () -> Unit) {
@@ -45,6 +73,9 @@ fun CustomTriggerSheet(onDismiss: () -> Unit) {
     val prefs = remember { context.getSharedPreferences(AppRepository.CUSTOM_PREFS, Context.MODE_PRIVATE) }
     val iconPacks = remember { IconPackManager(context).getInstalledIconPacks() }
 
+    var autoBrightness by remember {
+        mutableStateOf(isSystemAutoBrightnessOn(context))
+    }
     var isRectangle by remember {
         mutableStateOf(prefs.getBoolean(HaloService.KEY_TRIGGER_RECTANGLE, true))
     }
@@ -86,6 +117,31 @@ fun CustomTriggerSheet(onDismiss: () -> Unit) {
                 Text(
                     if (a11yReady) "Screenshot Service: Enabled"
                     else "Enable Screenshot Accessibility Service"
+                )
+            }
+
+            // System Auto-Brightness toggle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Auto-Brightness", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (Settings.System.canWrite(context)) "Toggle system adaptive screen brightness"
+                        else "Tap to grant Modify System Settings permission",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = autoBrightness,
+                    onCheckedChange = { target ->
+                        if (setSystemAutoBrightness(context, target)) {
+                            autoBrightness = target
+                        }
+                    },
                 )
             }
 
