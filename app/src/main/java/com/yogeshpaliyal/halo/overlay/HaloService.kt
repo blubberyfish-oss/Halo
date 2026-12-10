@@ -40,6 +40,7 @@ import com.yogeshpaliyal.halo.data.Permissions
 import com.yogeshpaliyal.halo.data.Prefs
 import com.yogeshpaliyal.halo.data.Stats
 import com.yogeshpaliyal.halo.data.TapAction
+import com.yogeshpaliyal.halo.service.HaloAccessibilityService
 import com.yogeshpaliyal.halo.ui.MainActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -117,7 +118,6 @@ class HaloService : Service() {
         return START_STICKY
     }
 
-
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         docks.forEach { it.view?.refreshStyle() }
@@ -136,6 +136,7 @@ class HaloService : Service() {
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
+        HaloAccessibilityService.onImeHeightChanged = null
         Prefs.unregisterListener(this, prefListener)
         customPrefs().unregisterOnSharedPreferenceChangeListener(customPrefListener)
         NotificationBadges.removeListener(badgeListener)
@@ -310,11 +311,20 @@ class HaloService : Service() {
     private fun addWindows() {
         if (docks.isNotEmpty()) return
         hiddenNow = false
+        imeBottom = 0
         bubbleWidth = widthPx()
         bubbleHeight = heightPx()
         docks += Dock(second = false).also { it.add() }
         updateSecondBubble()
         if (detector == null) addFullscreenDetector()
+        HaloAccessibilityService.onImeHeightChanged = { heightPx ->
+            main.post {
+                if (heightPx != imeBottom) {
+                    imeBottom = heightPx
+                    docks.forEach { it.adjustForIme(imeBottom) }
+                }
+            }
+        }
         updateBubbleBadge()
     }
 
@@ -324,10 +334,12 @@ class HaloService : Service() {
         main.removeCallbacks(applyRunnable)
         detector?.let { runCatching { wm.removeView(it) } }
         detector = null
+        HaloAccessibilityService.onImeHeightChanged = null
         docks.forEach { it.remove() }
         docks.clear()
         fullscreen = false
         hiddenNow = false
+        imeBottom = 0
     }
 
     private fun formatTime(millis: Long): String = DateFormat.getTimeFormat(this).format(Date(millis))
@@ -592,26 +604,6 @@ class HaloService : Service() {
         private var snapAnimator: ValueAnimator? = null
         var restY: Int? = null
         var imeRestY: Int? = null
-
-        fun adjustForIme(imeHeightPx: Int) {
-            if (view == null || touching || menu != null) return
-            val screenH = screenSize().y
-            val (top, _) = safeInsets()
-            val margin = (16 * resources.displayMetrics.density).toInt()
-            if (imeHeightPx > 0) {
-                val maxAllowedY = (screenH - imeHeightPx - bubbleHeight - margin).coerceAtLeast(top)
-                val currentY = imeRestY ?: params.y
-                if (currentY > maxAllowedY) {
-                    if (imeRestY == null) imeRestY = params.y
-                    moveBubble(params.x, maxAllowedY, animate = true)
-                }
-            } else {
-                imeRestY?.let { savedY ->
-                    imeRestY = null
-                    moveBubble(params.x, savedY, animate = true)
-                }
-            }
-        }
         var touching = false
         private val tuckRunnable = Runnable { tuckNow() }
 
@@ -640,6 +632,26 @@ class HaloService : Service() {
             touching = false
             view?.let { runCatching { wm.removeView(it) } }
             view = null
+        }
+
+        fun adjustForIme(imeHeightPx: Int) {
+            if (view == null || touching || menu != null) return
+            val screenH = screenSize().y
+            val (top, _) = safeInsets()
+            val margin = (16 * resources.displayMetrics.density).toInt()
+            if (imeHeightPx > 0) {
+                val maxAllowedY = (screenH - imeHeightPx - bubbleHeight - margin).coerceAtLeast(top)
+                val currentY = imeRestY ?: params.y
+                if (currentY > maxAllowedY) {
+                    if (imeRestY == null) imeRestY = params.y
+                    moveBubble(params.x, maxAllowedY, animate = true)
+                }
+            } else {
+                imeRestY?.let { savedY ->
+                    imeRestY = null
+                    moveBubble(params.x, savedY, animate = true)
+                }
+            }
         }
 
         fun resize(oldHeight: Int) {
