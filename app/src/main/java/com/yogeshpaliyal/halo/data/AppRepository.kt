@@ -86,6 +86,37 @@ class AppRepository(context: Context) {
 
 private fun actionEntry(action: QuickAction): AppEntry? {
         if (!QuickActions.isAvailable(context, action)) return null
+        if (action == QuickAction.FLASHLIGHT) {
+            val nativeIcon = object : Drawable() {
+                override fun draw(canvas: android.graphics.Canvas) {
+                    val d = ContextCompat.getDrawable(context, QuickActions.iconRes(action)) ?: return
+                    d.bounds = bounds
+                    d.alpha = alpha
+                    d.draw(canvas)
+                }
+
+                override fun setAlpha(alpha: Int) {
+                    invalidateSelf()
+                }
+
+                override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
+
+                @Suppress("DEPRECATION")
+                override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+            }
+            return AppEntry(
+                key = action.key,
+                packageName = "",
+                label = context.getString(action.labelRes),
+                iconLoader = { nativeIcon },
+                component = null,
+                user = null,
+                isWork = false,
+                available = true,
+                action = action,
+            )
+        }
+
         val raw = ContextCompat.getDrawable(context, QuickActions.iconRes(action))?.mutate() ?: return null
         val badge = object : Drawable() {
             private val bgPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
