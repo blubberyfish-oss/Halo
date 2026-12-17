@@ -122,11 +122,11 @@ class HaloService : Service() {
         super.onConfigurationChanged(newConfig)
         docks.forEach { it.view?.refreshStyle() }
         if (docks.isNotEmpty()) {
+            val defaultY = (screenSize().y * 0.4f).toInt()
             val homes = docks.map { dock ->
-                val saved = dock.imeRestY ?: dock.restY ?: dock.params.y
                 dock.imeRestY = null
                 dock.restY = null
-                saved
+                if (dock.second) Prefs.secondBubbleY(this, defaultY) else Prefs.bubbleY(this, defaultY)
             }
             removeMenu(animate = false)
             docks.zip(homes).forEach { (dock, y) -> dock.redock(y) }
@@ -675,7 +675,7 @@ class HaloService : Service() {
             v.setHidden(hide)
         }
 
-        fun redock(homeY: Int) = snapTo(onRight, homeY, animate = false)
+        fun redock(homeY: Int) = snapTo(onRight, homeY, animate = false, persist = false)
 
         fun moveBubble(targetX: Int, targetY: Int, animate: Boolean) {
             snapAnimator?.cancel()
@@ -700,13 +700,15 @@ class HaloService : Service() {
             }
         }
 
-        fun snapTo(right: Boolean, y: Int, animate: Boolean) {
+        fun snapTo(right: Boolean, y: Int, animate: Boolean, persist: Boolean = true) {
             val screen = screenSize()
             val (top, bottom) = safeInsets()
             onRight = right
             val maxY = (screen.y - bottom - bubbleHeight).coerceAtLeast(top)
             val targetY = y.coerceIn(top, maxY)
-            if (second) Prefs.saveSecondBubbleY(ctx, targetY) else Prefs.saveBubble(ctx, right, targetY)
+            if (persist) {
+                if (second) Prefs.saveSecondBubbleY(ctx, targetY) else Prefs.saveBubble(ctx, right, targetY)
+            }
             if (animate) {
                 moveBubble(dockedX(right), targetY, animate = true)
                 scheduleTuck()
