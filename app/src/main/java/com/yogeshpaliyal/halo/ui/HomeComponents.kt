@@ -604,6 +604,7 @@ private fun delayIcon(delay: HoldDelay) = when (delay) {
 }
 
 private fun sizeIcon(size: BubbleSize) = when (size) {
+    BubbleSize.TINY -> SettingIcons.DotTiny
     BubbleSize.SMALL -> SettingIcons.DotSmall
     BubbleSize.MEDIUM -> SettingIcons.DotMedium
     BubbleSize.LARGE -> SettingIcons.DotLarge
