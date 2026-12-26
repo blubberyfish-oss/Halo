@@ -56,6 +56,7 @@
     <string name="delay_short">Short</string>
     <string name="delay_medium">Medium</string>
     <string name="delay_long">Long</string>
+    <string name="size_tiny">Tiny</string>
     <string name="size_small">Small</string>
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
