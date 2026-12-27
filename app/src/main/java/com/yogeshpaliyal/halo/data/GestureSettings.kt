@@ -30,7 +30,7 @@ enum class HoldDelay(@StringRes val labelRes: Int, val millis: Long) {
 
 /** Size of the resting bubble. */
 enum class BubbleSize(@StringRes val labelRes: Int, val dp: Int) {
-    TINY(R.string.size_tiny, 28),
+    TINY(R.string.size_tiny, 32),
     SMALL(R.string.size_small, 44),
     MEDIUM(R.string.size_medium, 52),
     LARGE(R.string.size_large, 62),
